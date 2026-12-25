@@ -35,6 +35,12 @@ pub fn Views() -> impl IntoView {
     };
     let zooms = OpenZoom::ALL.map(|zoom| (zoom, zoom.label()));
     let shows_text_boxes = RwSignal::new(false);
+    // In a browser this is only about the graph. The rest is up to the browser.
+    let graphics_card = if app.capabilities.with_untracked(|capabilities| capabilities.native_dialogs) {
+        "Draws faster and saves power. Without a graphics card the app works as well. Switch this off if the window flickers or stays empty, then start the app again."
+    } else {
+        "Draws the graph faster. Without a graphics card it works as well."
+    };
     view! {
         <Section title="Annotations">
             <div class="form-row">
@@ -99,6 +105,8 @@ pub fn Views() -> impl IntoView {
                 get=|s| s.views.pdf_pages
                 set=|s, pages| s.views.pdf_pages = pages
             />
+            <Toggle label="Use the Graphics Card" get=|s| s.graphics_card set=|s, on| s.graphics_card = on />
+            <Caption text=graphics_card />
         </Section>
         <Section title="Default PDF Open Zoom">
             <Pick label="Portrait" options=zooms get=|s| s.views.portrait_zoom set=|s, zoom| s.views.portrait_zoom = zoom />

@@ -123,6 +123,18 @@ system's dialog, because WebKit does not let a page print that is still listenin
 The terminal is a shell of the server's crate `shell`. Its characters travel over a web socket,
 `crates/terminal` keeps the screen, and the interface draws it. Only the desktop app has it.
 
+## Who draws
+
+The browser engines let the graphics card draw the page, and fall back to the processor by themselves. Three
+things are ours:
+
+- **The graph** has thousands of lines and dots in every picture. `ui/src/graph/drawing` turns it into a list
+  of shapes. `card.rs` hands them to the graphics card at once, `canvas.rs` paints them one by one where
+  there is none, or where the browser only pretends to have one.
+- **A broken driver** ends WebKit's page. `desktop/src/window/graphics.rs` brings it back without the card.
+- **Pages of a PDF** are drawn by the processor, in 5 to 20 milliseconds. A graphics card would spend that
+  time on handing the finished picture back.
+
 ## The note editor
 
 The text on screen is always the text of the file. Formatting only adds to it, or hides signs such as

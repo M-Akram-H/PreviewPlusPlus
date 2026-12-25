@@ -20,7 +20,8 @@ impl Point {
     }
 
     pub fn length(self) -> f64 {
-        self.x.hypot(self.y)
+        // `hypot` is careful about numbers that no graph has, and takes ten times as long in a browser.
+        self.length_squared().sqrt()
     }
 
     pub fn length_squared(self) -> f64 {

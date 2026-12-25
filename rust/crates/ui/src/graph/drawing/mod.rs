@@ -1,16 +1,23 @@
-//! Paints the graph on a canvas (Swift: GraphRenderCanvas in WorkspaceGraphView.swift).
+//! Paints the graph (Swift: GraphRenderCanvas in WorkspaceGraphView.swift).
+//!
+//! `lines` and `dots` say which shapes there are. The graphics card paints them if it can (`card`), otherwise
+//! the processor does (`canvas`). The names always lie on top, on a canvas of their own.
 
+mod canvas;
+mod card;
 mod colors;
 mod dots;
 mod halo;
 mod lines;
 mod names;
+mod shapes;
 
 use crate::browser;
+use canvas::Canvas;
+use card::Card;
 use colors::Colors;
 use graph::{Point, Stage};
-use halo::Halos;
-use std::f64::consts::TAU;
+use shapes::Shapes;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
@@ -20,7 +27,9 @@ const TOO_MANY_TO_GLOW: usize = 2000;
 pub struct Painter {
     pen: CanvasRenderingContext2d,
     canvas: HtmlCanvasElement,
-    halos: Halos,
+    card: Option<Card>,
+    by_hand: Canvas,
+    shapes: Shapes,
 }
 
 pub struct Paint<'a> {
@@ -36,7 +45,6 @@ pub struct Paint<'a> {
 /// All that the parts of the picture need.
 struct Picture<'a> {
     pen: &'a CanvasRenderingContext2d,
-    halos: &'a Halos,
     stage: &'a Stage,
     paint: &'a Paint<'a>,
     colors: Colors,
@@ -45,12 +53,14 @@ struct Picture<'a> {
 }
 
 impl Painter {
-    pub fn new(canvas: &HtmlCanvasElement) -> Option<Self> {
+    /// `ground` lies below `canvas` and belongs to the graphics card, if that may be used.
+    pub fn new(canvas: &HtmlCanvasElement, ground: Option<&HtmlCanvasElement>) -> Option<Self> {
         let pen = canvas.get_context("2d").ok()??.dyn_into().ok()?;
-        Some(Self { pen, canvas: canvas.clone(), halos: Halos::default() })
+        let card = ground.and_then(Card::new);
+        Some(Self { pen, canvas: canvas.clone(), card, by_hand: Canvas::default(), shapes: Shapes::default() })
     }
 
-    pub fn paint(&self, stage: &Stage, paint: &Paint<'_>) {
+    pub fn paint(&mut self, stage: &Stage, paint: &Paint<'_>) {
         let pen = &self.pen;
         let _ = pen.set_transform(paint.ratio, 0.0, 0.0, paint.ratio, 0.0, 0.0);
         pen.set_global_alpha(1.0);
@@ -58,29 +68,31 @@ impl Painter {
         let nodes = &stage.snapshot.nodes;
         let current =
             paint.current.and_then(|path| nodes.iter().position(|node| node.path == path && !node.is_missing));
+        let paper = self.canvas.parent_element().map(|graph| browser::style_value(&graph, "background-color"));
         let picture = Picture {
             pen,
-            halos: &self.halos,
             stage,
             paint,
-            colors: Colors::new(paint.is_dark, browser::style_value(&self.canvas, "background-color")),
+            colors: Colors::new(paint.is_dark, paper.unwrap_or_default()),
             current,
             focused: stage.focused(),
         };
-        picture.lines();
-        picture.leaving();
-        picture.dots();
+        self.shapes.clear();
+        picture.lines(&mut self.shapes);
+        picture.leaving(&mut self.shapes);
+        picture.dots(&mut self.shapes);
+        let shapes = self.shapes.all();
+        // A card that has stopped, for example because its driver was replaced, is not asked again.
+        self.card = self.card.take().and_then(|mut card| card.paint(shapes, paint.size, paint.ratio).then_some(card));
+        if self.card.is_none() {
+            self.by_hand.paint(pen, shapes);
+        }
         picture.names(&browser::font_family(&self.canvas));
         pen.set_global_alpha(1.0);
     }
 }
 
 impl Picture<'_> {
-    fn circle(&self, center: Point, radius: f64) {
-        self.pen.begin_path();
-        let _ = self.pen.arc(center.x, center.y, radius, 0.0, TAU);
-    }
-
     fn fill(&self, color: &str, strength: f64) {
         self.pen.set_global_alpha(strength.clamp(0.0, 1.0));
         self.pen.set_fill_style_str(color);

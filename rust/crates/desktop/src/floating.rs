@@ -40,6 +40,8 @@ pub struct Floating {
     pub title: String,
     pub size: FloatingSize,
     pub others: usize,
+    /// Whether the graphics card draws it, like the windows of the app.
+    pub uses_card: bool,
 }
 
 enum Request {
@@ -59,7 +61,7 @@ pub fn run() -> anyhow::Result<()> {
     // On Windows the browser engine would keep its files next to the program.
     let folder = dirs::cache_dir().filter(|_| cfg!(windows)).map(|cache| cache.join(APP_ID).join("floating"));
     let mut context = WebContext::new(folder);
-    let page = page::builder(&mut context, &floating.origin, &floating.address)
+    let page = page::builder(&mut context, &floating.origin, &floating.address, floating.uses_card)
         // The app's own windows use the folder for cookies and the like.
         .with_incognito(true)
         .with_transparent(true)
@@ -72,6 +74,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         });
     let page = page::put(page, &window)?;
+    page::draw_with_card(&page, floating.uses_card);
     window.set_visible(true);
 
     let proxy = events.create_proxy();

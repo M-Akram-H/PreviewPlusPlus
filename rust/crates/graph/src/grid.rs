@@ -1,17 +1,41 @@
 //! Finds what is close to a point without looking at everything.
 
 use crate::Point;
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    hash::{BuildHasherDefault, Hasher},
+};
 
 #[derive(Clone, Debug)]
 pub struct Grid {
     cell: f64,
-    cells: HashMap<(i64, i64), Vec<usize>>,
+    cells: HashMap<(i64, i64), Vec<usize>, BuildHasherDefault<Mixer>>,
+}
+
+/// Tells cells apart, and nothing more. The usual hasher also withstands attacks, which costs more time than
+/// all the rest here.
+#[derive(Clone, Copy, Debug, Default)]
+struct Mixer(u64);
+
+impl Hasher for Mixer {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        bytes.iter().for_each(|byte| self.write_i64(i64::from(*byte)));
+    }
+
+    fn write_i64(&mut self, number: i64) {
+        // Multiplying carries every bit upwards, and the map looks at both ends.
+        let mixed = (self.0 ^ number as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 = mixed ^ (mixed >> 32);
+    }
 }
 
 impl Grid {
     pub fn new(cell: f64) -> Self {
-        Self { cell, cells: HashMap::new() }
+        Self { cell, cells: HashMap::default() }
     }
 
     pub fn fill(&mut self, places: &[Point]) {

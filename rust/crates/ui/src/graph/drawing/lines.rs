@@ -1,15 +1,12 @@
 //! The links, and the sparks that run along them.
 
-use super::{
-    Picture,
-    colors::{between, css},
-};
+use super::{Picture, colors::between, shapes::Shapes};
 use std::f64::consts::PI;
 
 const MOST_SPARKS: usize = 48;
 
 impl Picture<'_> {
-    pub(super) fn lines(&self) {
+    pub(super) fn lines(&self, shapes: &mut Shapes) {
         let (stage, colors) = (self.stage, &self.colors);
         let (frame, motion) = (&stage.frame, &stage.motion);
         let base = match (self.paint.has_contrast, colors.is_dark) {
@@ -25,20 +22,15 @@ impl Picture<'_> {
                 continue;
             }
             let dimmed = base * motion.brightness[a].min(motion.brightness[b]);
-            self.pen.begin_path();
-            self.pen.move_to(from.x, from.y);
-            self.pen.line_to(to.x, to.y);
-            let color = css(between(colors.link, colors.accent, lit));
-            self.stroke(&color, dimmed + (strongest - dimmed) * lit, 1.0 + 0.75 * lit);
+            let color = between(colors.link, colors.accent, lit);
+            shapes.line((from, to), 1.0 + 0.75 * lit, color, dimmed + (strongest - dimmed) * lit);
 
             let hovered = stage.hovered.filter(|hovered| (*hovered == a || *hovered == b) && sparks > 0);
             if let (Some(pulse), Some(hovered)) = (motion.pulse, hovered) {
                 let spot = from.towards(to, if hovered == a { pulse } else { 1.0 - pulse });
                 let strength = (PI * pulse).sin();
-                self.circle(spot, 4.0);
-                self.fill(&css(colors.accent), 0.35 * strength);
-                self.circle(spot, 2.0);
-                self.fill(&css(if colors.is_dark { colors.name } else { colors.accent }), strength);
+                shapes.disc(spot, 4.0, colors.accent, 0.35 * strength);
+                shapes.disc(spot, 2.0, if colors.is_dark { colors.name } else { colors.accent }, strength);
                 sparks -= 1;
             }
         }

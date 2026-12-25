@@ -33,6 +33,11 @@ pub enum StartError {
 }
 
 impl App {
+    /// Whether the graphics card may draw the windows, as the settings say.
+    pub fn wants_graphics_card(&self) -> bool {
+        self.store.settings().map_or(true, |settings| settings.graphics_card)
+    }
+
     pub fn new(config: Config) -> Result<Self, StartError> {
         let store = Store::open(&storage::database(&config.data))?;
         if let Some(documents) = &config.documents {

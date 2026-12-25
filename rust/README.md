@@ -163,6 +163,15 @@ ppp serve --help           run the browser version without Docker
   replaced by similar ones, and ⌘ becomes Ctrl.
 - [PARITY.md](PARITY.md) compares both apps part by part.
 
+## The graphics card
+
+It draws the pages, their scrolling and effects, and the dots and lines of the graph. Nothing has to be set
+up for that, and nothing is missing without one: the processor draws the same, only slower.
+
+If its driver crashes, the window comes back without it, and the app does without until its next version. If
+the window flickers or stays empty, switch it off in Settings, Panels & Views, “Use the Graphics Card”, and
+start the app again.
+
 ## Working on the code
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together. On Fedora this compiles the app and

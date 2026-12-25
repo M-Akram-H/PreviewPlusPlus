@@ -13,8 +13,7 @@ pub fn GraphView() -> impl IntoView {
     let app = use_app();
     let Some(project) = app.project() else { return ().into_any() };
     let container = NodeRef::<html::Div>::new();
-    let canvas = NodeRef::<html::Canvas>::new();
-    let scene = Scene::new(project, canvas, use_size(container));
+    let scene = Scene::new(project, use_size(container));
     Effect::new(move || {
         app.changed.track();
         scene.load();
@@ -24,7 +23,7 @@ pub fn GraphView() -> impl IntoView {
     Effect::new(move || {
         scene.size.track();
         app.is_dark.track();
-        canvas.track();
+        scene.canvas.track();
         scene.draw();
     });
     on_window_key(move |event| {
@@ -41,12 +40,13 @@ pub fn GraphView() -> impl IntoView {
     };
     view! {
         <div class="graph" node_ref=container>
+            <canvas class:hidden=scene.is_list node_ref=scene.ground></canvas>
             <canvas
                 class:over-node=move || scene.hovered.get().is_some()
                 class:holding=mouse.is_holding
                 class:hidden=scene.is_list
                 aria-label="Graph of linked documents"
-                node_ref=canvas
+                node_ref=scene.canvas
                 on:pointerdown=move |event| mouse.press(&event)
                 on:pointermove=move |event| mouse.moved(&event)
                 on:pointerup=move |event| mouse.release(&event)

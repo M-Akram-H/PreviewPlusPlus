@@ -1,12 +1,29 @@
 //! The page inside a window, drawn by the system's own browser engine.
 
+use super::graphics::Graphics;
+#[cfg(target_os = "linux")]
+use super::graphics::TRIAL;
 use serde::Serialize;
 use std::path::PathBuf;
 use tao::window::Window;
 use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
 
-/// A page that stays within `origin`.
-pub fn builder<'a>(context: &'a mut WebContext, origin: &str, address: &str) -> WebViewBuilder<'a> {
+/// A page that keeps ending is not brought back for ever.
+#[cfg(target_os = "linux")]
+const MOST_ENDS: u32 = 4;
+
+/// What the page adds to its engine's command line on Windows. The first part is what `wry` does by itself.
+#[cfg(windows)]
+const WITHOUT_CARD: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+    --autoplay-policy=no-user-gesture-required --disable-gpu";
+
+/// A page that stays within `origin`. Pages that share a context must agree about the graphics card.
+pub fn builder<'a>(
+    context: &'a mut WebContext,
+    origin: &str,
+    address: &str,
+    #[cfg_attr(not(windows), expect(unused_variables))] uses_card: bool,
+) -> WebViewBuilder<'a> {
     let origin = format!("{origin}/");
     let builder = WebViewBuilder::new_with_web_context(context);
     #[cfg(windows)]
@@ -14,7 +31,8 @@ pub fn builder<'a>(context: &'a mut WebContext, origin: &str, address: &str) -> 
         use wry::WebViewBuilderExtWindows;
         // F5 and Ctrl+P mean something to the app, not to the browser engine. It must not offer what was
         // typed before either.
-        builder.with_browser_accelerator_keys(false).with_general_autofill_enabled(false)
+        let builder = builder.with_browser_accelerator_keys(false).with_general_autofill_enabled(false);
+        if uses_card { builder } else { builder.with_additional_browser_args(WITHOUT_CARD) }
     };
     builder
         .with_url(address)
@@ -45,6 +63,49 @@ pub fn put(builder: WebViewBuilder<'_>, window: &Window) -> anyhow::Result<WebVi
             .context("The app needs “Microsoft Edge WebView2 Runtime”, which Microsoft offers for free")
     }
 }
+
+/// Lets the graphics card draw the page, or the processor.
+#[cfg(target_os = "linux")]
+pub fn draw_with_card(page: &WebView, uses_card: bool) {
+    use wry::WebViewExtUnix;
+    choose_policy(&page.webview(), uses_card);
+}
+
+#[cfg(target_os = "linux")]
+fn choose_policy(view: &webkit2gtk::WebView, uses_card: bool) {
+    use webkit2gtk::{HardwareAccelerationPolicy as Policy, SettingsExt, WebViewExt};
+    if let Some(settings) = view.settings() {
+        settings.set_hardware_acceleration_policy(if uses_card { Policy::Always } else { Policy::Never });
+    }
+}
+
+/// The engine of Windows has been told on its command line.
+#[cfg(windows)]
+pub fn draw_with_card(_: &WebView, _: bool) {}
+
+/// Brings the page back when its part of the engine has crashed. Otherwise an empty window would stay
+/// behind. If that happens right after the start, the graphics card is to blame more often than not.
+#[cfg(target_os = "linux")]
+pub fn keep_alive(page: &WebView, graphics: &Graphics) {
+    use std::{cell::Cell, time::Instant};
+    use webkit2gtk::WebViewExt;
+    use wry::WebViewExtUnix;
+    let (graphics, opened, ends) = (graphics.clone(), Instant::now(), Cell::new(0));
+    page.webview().connect_web_process_terminated(move |view, _| {
+        ends.set(ends.get() + 1);
+        if opened.elapsed() < TRIAL {
+            graphics.give_up();
+        }
+        choose_policy(view, graphics.uses_card());
+        if ends.get() <= MOST_ENDS {
+            view.reload();
+        }
+    });
+}
+
+/// The engine of Windows brings pages back by itself.
+#[cfg(windows)]
+pub fn keep_alive(_: &WebView, _: &Graphics) {}
 
 /// The colour of a window whose page is not there yet.
 #[cfg(windows)]

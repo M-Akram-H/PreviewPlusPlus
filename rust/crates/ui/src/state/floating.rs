@@ -112,7 +112,7 @@ impl App {
             DocumentKind::Image => browser::picture_size(&project.file_url(path)).await?,
             _ => return None,
         };
-        (width > 0.0).then(|| height / width)
+        (width > 0.0).then_some(height / width)
     }
 
     async fn open_floating_window(self, floating: &Floating) {

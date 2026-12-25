@@ -38,5 +38,6 @@ features = [
     "HtmlImageElement", "HtmlInputElement", "ImageData", "InputEvent", "IntersectionObserver", "IntersectionObserverEntry",
     "IntersectionObserverInit", "KeyboardEvent", "KeyboardEventInit", "Location", "MediaQueryList", "MessageEvent", "MouseEvent", "Navigator", "Node", "NodeList", "OscillatorNode",
     "PointerEvent", "Range", "ResizeObserver", "ResizeObserverEntry", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition",
-    "Performance", "ScrollToOptions", "Selection", "Storage", "TextMetrics", "Url", "WebSocket", "WheelEvent", "Window",
+    "Performance", "ScrollToOptions", "Selection", "Storage", "TextMetrics", "Url", "WebGl2RenderingContext", "WebGlBuffer", "WebGlProgram",
+    "WebGlShader", "WebGlUniformLocation", "WebGlVertexArrayObject", "WebSocket", "WheelEvent", "Window",
 ]

@@ -21,6 +21,8 @@ pub struct Scene {
     pub stage: StoredValue<Stage, LocalStorage>,
     painter: StoredValue<Option<Painter>, LocalStorage>,
     pub canvas: NodeRef<html::Canvas>,
+    /// Below the other one, for the graphics card.
+    pub ground: NodeRef<html::Canvas>,
     pub size: Signal<(f64, f64)>,
     graph: StoredValue<Graph>,
     places: StoredValue<GraphPlaces>,
@@ -44,13 +46,14 @@ pub fn now() -> f64 {
 }
 
 impl Scene {
-    pub fn new(project: Project, canvas: NodeRef<html::Canvas>, size: Signal<(f64, f64)>) -> Self {
+    pub fn new(project: Project, size: Signal<(f64, f64)>) -> Self {
         Self {
             app: use_app(),
             project,
             stage: StoredValue::new_local(Stage::default()),
             painter: StoredValue::new_local(None),
-            canvas,
+            canvas: NodeRef::new(),
+            ground: NodeRef::new(),
             size,
             graph: StoredValue::new(Graph::default()),
             places: StoredValue::new(GraphPlaces::new()),
@@ -127,21 +130,25 @@ impl Scene {
         let size = self.size.get_untracked();
         let ratio = browser::pixel_ratio();
         let (width, height) = ((size.0 * ratio) as u32, (size.1 * ratio) as u32);
-        // Setting the size clears the canvas, even when it stays the same.
-        if (canvas.width(), canvas.height()) != (width, height) {
-            canvas.set_width(width);
-            canvas.set_height(height);
+        let ground = self.ground.get_untracked();
+        for canvas in ground.iter().chain([&canvas]) {
+            // Setting the size clears the canvas, even when it stays the same.
+            if (canvas.width(), canvas.height()) != (width, height) {
+                canvas.set_width(width);
+                canvas.set_height(height);
+            }
         }
         let current = untrack(|| self.current_note());
         self.painter.update_value(|painter| {
             if painter.is_none() {
-                *painter = Painter::new(&canvas);
+                let may_use_card = self.app.settings.with_untracked(|settings| settings.graphics_card);
+                *painter = Painter::new(&canvas, ground.as_ref().filter(|_| may_use_card));
             }
         });
         let time = now();
         let places = self.stage.try_update_value(|stage| {
             stage.advance(time, size);
-            self.painter.with_value(|painter| {
+            self.painter.update_value(|painter| {
                 let Some(painter) = painter else { return };
                 painter.paint(
                     stage,

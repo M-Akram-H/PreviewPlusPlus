@@ -72,6 +72,7 @@ mod tests {
             title: "Notes".into(),
             size: FloatingSize { width: 380.0, height: 480.0 },
             others: 2,
+            uses_card: true,
         };
         // Another test may be starting a program and still hold on to the file.
         let started = std::iter::repeat_with(|| start(&program, &floating))

@@ -2,6 +2,7 @@
 
 mod floating;
 mod frame;
+mod graphics;
 mod memory;
 pub mod page;
 mod printer;
@@ -10,6 +11,7 @@ mod view;
 use crate::{backend::Backend, files, floating::Floating, host::Desktop, restart};
 use floating::FloatingWindows;
 use frame::{Shown, Wish as FrameWish};
+use graphics::Graphics;
 use memory::Memory;
 use model::{
     app::APP_ID,
@@ -95,6 +97,7 @@ pub fn run(data: PathBuf, wishes: Vec<Wish>, updated_from: Option<String>) -> an
         }
     })?;
     let mut shell = Shell {
+        graphics: Graphics::new(data.clone(), backend.app.wants_graphics_card()),
         memory: Memory::load(&data),
         context: WebContext::new(Some(data.join("browser"))),
         proxy: events.create_proxy(),
@@ -143,6 +146,7 @@ struct Shell {
     memory: Memory,
     /// The windows share what the browser engine keeps.
     context: WebContext,
+    graphics: Graphics,
     proxy: EventLoopProxy<Request>,
     /// Gone once the app is closing for good.
     backend: Option<Backend>,
@@ -227,7 +231,7 @@ impl Shell {
         let Some(backend) = &self.backend else { return };
         self.has_begun = true;
         let size = self.memory.size_for(start.place());
-        match View::open(start, size, target, backend, &mut self.context, &self.proxy) {
+        match View::open(start, size, target, backend, &mut self.context, &self.graphics, &self.proxy) {
             Ok(view) => {
                 view.focus();
                 self.views.push(view);
@@ -239,7 +243,8 @@ impl Shell {
     fn float(&mut self, id: Uuid, title: String, size: FloatingSize, others: usize) {
         let Some(backend) = &self.backend else { return };
         let address = backend.entrance(id, Start::Floating(id));
-        let floating = Floating { origin: backend.origin(), address, title, size, others };
+        let uses_card = self.graphics.uses_card();
+        let floating = Floating { origin: backend.origin(), address, title, size, others, uses_card };
         if let Err(error) = self.floating.open(id, &floating, &self.proxy) {
             tracing::error!("The floating window did not open: {error}");
             backend.app.window_closed(id);

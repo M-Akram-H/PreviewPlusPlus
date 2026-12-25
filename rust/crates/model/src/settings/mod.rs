@@ -31,6 +31,8 @@ pub struct Settings {
     pub offer_workspaces: bool,
     /// Asks GitHub once a day whether there is a newer version of the app.
     pub check_for_updates: bool,
+    /// Lets the graphics card draw what it can. Without one, or without this, the processor does.
+    pub graphics_card: bool,
     pub ask_enabled: bool,
     /// The chat site Ask opens. `None` until one has been chosen.
     pub ask_site: Option<AskSite>,
@@ -83,6 +85,7 @@ impl Default for Settings {
             search_kinds: Self::DEFAULT_SEARCH_KINDS.to_vec(),
             offer_workspaces: true,
             check_for_updates: true,
+            graphics_card: true,
             ask_enabled: false,
             ask_site: None,
             brush_size: 2.5,

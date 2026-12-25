@@ -1,7 +1,7 @@
 use graph::Node;
 use model::document::DocumentKind;
 
-type Rgb = (u8, u8, u8);
+pub type Rgb = (u8, u8, u8);
 
 /// The colours of the original, for a light and a dark page.
 pub struct Colors {
