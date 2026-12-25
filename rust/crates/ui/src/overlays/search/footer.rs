@@ -5,12 +5,13 @@ use model::{document::DocumentKind, search::MOST_HITS};
 use wasm_bindgen::JsCast;
 
 /// The kinds that can be searched, in the order of the original's menu.
-const KINDS: [DocumentKind; 7] = [
+const KINDS: [DocumentKind; 8] = [
     DocumentKind::Pdf,
     DocumentKind::Markdown,
     DocumentKind::Text,
     DocumentKind::Rtf,
     DocumentKind::Json,
+    DocumentKind::Code,
     DocumentKind::Epub,
     DocumentKind::Image,
 ];

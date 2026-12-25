@@ -9,5 +9,10 @@ publish.workspace = true
 
 [dependencies]
 image.workspace = true
-tempfile.workspace = true
 thiserror.workspace = true
+
+[target.'cfg(not(windows))'.dependencies]
+tempfile.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Foundation", "Graphics_Imaging", "Storage_Streams"] }

@@ -3,6 +3,7 @@
 //! The server and the WebAssembly UI both depend on this crate, so a change to
 //! the API is a compile error on whichever side has not caught up.
 
+pub mod address;
 pub mod app;
 pub mod ask;
 pub mod book;

@@ -35,6 +35,32 @@ async fn rich_text_is_made_and_saved_as_its_source() {
 }
 
 #[tokio::test]
+async fn code_is_called_what_was_typed() {
+    let app = TestApp::start().await;
+    for (name, made) in
+        [("main.py", "main.py"), ("Makefile", "Makefile"), ("odd.xyz", "odd.xyz"), ("Plan 2.5", "Plan 2.5.md")]
+    {
+        let create = FileOperation::CreateFile { parent: String::new(), name: name.to_owned() };
+        assert_eq!(app.post(&app.at("files"), &create).await.status, StatusCode::OK, "{name}");
+        assert!(app.documents.join(made).is_file(), "{made}");
+    }
+}
+
+#[tokio::test]
+async fn old_text_stays_as_it_is_written() {
+    let app = TestApp::start().await;
+    std::fs::write(app.documents.join("old.ini"), b"name=gr\xfcn\r\n").unwrap();
+    let file: TextFile = app.get(&app.at("text?path=old.ini")).await.json();
+    assert_eq!(file.text, "name=grün\r\n");
+    let save = SaveText { text: "name=blaß\r\n".to_owned(), base: Some(file.version) };
+    assert_eq!(app.put(&app.at("text?path=old.ini"), &save).await.status, StatusCode::OK);
+    assert_eq!(std::fs::read(app.documents.join("old.ini")).unwrap(), b"name=bla\xdf\r\n");
+
+    std::fs::write(app.documents.join("program"), b"\x7fELF\0\0").unwrap();
+    assert_eq!(app.get(&app.at("text?path=program")).await.status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
 async fn scans_are_shown_as_pictures_that_browsers_know() {
     let app = TestApp::start().await;
     let mut tiff = std::io::Cursor::new(Vec::new());

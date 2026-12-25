@@ -23,6 +23,17 @@ pub enum Command {
         #[arg(default_value = ".")]
         folder: PathBuf,
     },
+    /// Find text in a folder's files, or in one file, as JSON
+    Search {
+        /// Words to find. Capitals do not matter, and a line may end between two of them
+        #[arg(value_parser = words)]
+        text: String,
+        #[arg(default_value = ".")]
+        place: PathBuf,
+        /// Read pictures and scanned pages too, which takes longer
+        #[arg(long)]
+        ocr: bool,
+    },
     /// Print a document's text as JSON
     Read { file: PathBuf },
     /// Recognise the text in a scanned PDF or a picture, as JSON
@@ -35,8 +46,12 @@ pub enum Command {
         dark: bool,
         file: PathBuf,
     },
-    /// List a PDF's annotations as JSON
+    /// List a PDF's annotations or a book's highlights as JSON
     Annotations { file: PathBuf },
+}
+
+fn words(text: &str) -> Result<String, &'static str> {
+    if text.trim().is_empty() { Err("there is nothing to look for") } else { Ok(text.to_owned()) }
 }
 
 #[derive(Args)]

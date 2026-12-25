@@ -50,7 +50,7 @@ pub fn open(document: NoteDocument, path: &str, anchor: Option<String>, is_besid
             app.jump.set(Some((document.pane, Jump::Heading(anchor))));
         }
     } else if is_beside {
-        app.open_beside(path);
+        app.open_link_beside(path, anchor);
     } else {
         app.open_link(document.pane, path, anchor);
     }

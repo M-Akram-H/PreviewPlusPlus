@@ -1,6 +1,6 @@
 //! Matches in one text, with a few of the words around them.
 
-use find::Pattern;
+use find::{Pattern, count_words};
 use model::{
     document::DocumentKind,
     file::file_name,
@@ -47,7 +47,7 @@ pub fn in_text(pattern: &Pattern, text: &str, source: &Source) -> Vec<SearchHit>
         let (snippet, highlight) = snippet(text, &range);
         // The page of a book knows nothing of patterns. It counts the places with the very same words.
         let is_book = source.kind == DocumentKind::Epub;
-        let nth = if is_book { text[..range.start].matches(&text[range.clone()]).count() } else { nth };
+        let nth = if is_book { count_words(&text[range.clone()], text, 0..range.start) } else { nth };
         let (path, kind, can_copy) = (source.path.to_owned(), source.kind, source.can_copy);
         SearchHit { path, kind, place, is_name: false, snippet, highlight, range, nth, can_copy }
     };

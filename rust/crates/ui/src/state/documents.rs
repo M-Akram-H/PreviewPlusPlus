@@ -3,6 +3,7 @@
 use super::{App, Side};
 use leptos::prelude::*;
 use model::{
+    book::BookMatch,
     document::DocumentKind,
     floating::Followed,
     search::{Place, SearchHit},
@@ -14,6 +15,8 @@ use uuid::Uuid;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Jump {
     Place(Place),
+    /// Some words in a book.
+    Passage(BookMatch),
     /// To where the reader of a book has been before.
     Back(Location),
     /// The id of a heading.
@@ -30,7 +33,8 @@ pub enum Jump {
 impl Jump {
     /// What a link says after its `#`: a heading, or something like `page=3`.
     pub fn to_anchor(anchor: String) -> Self {
-        Place::from_anchor(&anchor).map_or(Self::Heading(anchor), Self::Place)
+        let passage = BookMatch::from_anchor(&anchor).map(Self::Passage);
+        passage.or_else(|| Place::from_anchor(&anchor).map(Self::Place)).unwrap_or(Self::Heading(anchor))
     }
 }
 
@@ -53,7 +57,7 @@ impl App {
         if self.trouble(front).is_some() {
             return self.open_as(path, jump, Session::open);
         }
-        let kind = DocumentKind::detect(path);
+        let kind = DocumentKind::opens_as(path);
         let goes_on = self.session.with_untracked(|session| {
             session.active().is_some_and(|tab| tab.is_split() && tab.panes.iter().all(|pane| pane.path != path))
         });
@@ -89,7 +93,7 @@ impl App {
     }
 
     fn open_as(self, path: &str, jump: Option<Jump>, open: impl FnOnce(&mut Session, &str, DocumentKind) -> Uuid) {
-        let Some(kind) = DocumentKind::detect(path) else {
+        let Some(kind) = DocumentKind::opens_as(path) else {
             return self.fail("The app cannot open that kind of file.");
         };
         self.stop_countdown();
@@ -110,7 +114,7 @@ impl App {
 
     /// Opens a tab without going there.
     pub fn open_behind(self, path: &str) {
-        let Some(kind) = DocumentKind::detect(path) else { return };
+        let Some(kind) = DocumentKind::opens_as(path) else { return };
         let front = self.session.with_untracked(|session| session.active_tab);
         self.open_with(|session| session.open_behind(path, kind).unwrap_or_default());
         // Without any tab, there is nothing it could be behind.
@@ -120,19 +124,27 @@ impl App {
     }
 
     pub fn open_beside(self, path: &str) {
-        if self.is_floating() {
-            self.open(path);
-        } else if let Some(kind) = DocumentKind::detect(path) {
-            let is_open = self.session.with_untracked(|session| {
-                let tab = session.tabs.iter().find(|tab| tab.panes.iter().any(|pane| pane.path == path));
-                tab.is_some_and(|tab| tab.is_split() || session.active_tab == Some(tab.id))
-            });
-            if is_open || untrack(|| self.has_pane_room()) {
-                self.open_with(|session| session.open_beside(path, kind));
-            } else {
-                self.open_with(|session| session.open(path, kind));
-                self.tell_no_room();
-            }
+        self.open_link_beside(path, None);
+    }
+
+    /// The same for a link, which can lead to a certain place in the document.
+    pub fn open_link_beside(self, path: &str, anchor: Option<String>) {
+        if self.leads_outside(Followed::Document { path: path.to_owned(), anchor: anchor.clone() }) {
+            return;
+        }
+        let Some(kind) = DocumentKind::opens_as(path) else { return };
+        let is_open = self.session.with_untracked(|session| {
+            let tab = session.tabs.iter().find(|tab| tab.panes.iter().any(|pane| pane.path == path));
+            tab.is_some_and(|tab| tab.is_split() || session.active_tab == Some(tab.id))
+        });
+        let pane = if is_open || untrack(|| self.has_pane_room()) {
+            self.open_with(|session| session.open_beside(path, kind))
+        } else {
+            self.tell_no_room();
+            self.open_with(|session| session.open(path, kind))
+        };
+        if let Some((pane, anchor)) = pane.zip(anchor) {
+            self.jump.set(Some((pane, Jump::to_anchor(anchor))));
         }
     }
 

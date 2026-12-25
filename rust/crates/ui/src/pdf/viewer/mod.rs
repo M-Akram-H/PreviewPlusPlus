@@ -45,6 +45,8 @@ pub struct Viewer {
     pub container: NodeRef<html::Div>,
     pub size: Signal<(f64, f64)>,
     pub scroll: RwSignal<f64>,
+    /// When it was scrolled the last time, in milliseconds since 1970.
+    pub scrolled_at: StoredValue<f64>,
     pub layout: Memo<Layout>,
     anchor: StoredValue<Anchor>,
 
@@ -114,6 +116,7 @@ impl Viewer {
             container,
             size,
             scroll: RwSignal::new(0.0),
+            scrolled_at: StoredValue::new(0.0),
             layout,
             anchor: StoredValue::new(start),
             tool: RwSignal::new(None),

@@ -18,10 +18,17 @@ const STEP = 48;
 const FLASH = 900;
 /** A note that is put on a word reaches this far. */
 const LONGEST_NOTE = 48;
+/** A link to a passage has its first words: this many, and no more letters than that if they are several. */
+const MOST_WORDS = 8;
+const MOST_LETTERS = 60;
+/** Some languages have no spaces between words. */
+const LONGEST_WORD = 24;
+const BLOCKS = "p, div, li, td, th, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, pre, section, body";
 
 const isElement = (node) => node?.nodeType === 1;
 const isText = (node) => node?.nodeType === 3;
 const limit = (value, least, most) => Math.min(most, Math.max(least, value));
+const middle = ({ top, height }) => top + height / 2;
 
 /**
  * The words of a page as one text, with the places they come from.
@@ -67,6 +74,22 @@ class Corpus {
   }
 }
 
+/**
+ * Every place where the words start, also inside of another one, so that each has its own number.
+ * The spaces between them may be any.
+ */
+function placesOf(words, text) {
+  const plain = (part) => part.replace(/[.+*?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(words.trim().split(/\s+/).map(plain).join("\\s*"), "gu");
+  const places = [];
+  if (!words.trim()) return places;
+  for (let match; (match = pattern.exec(text)); ) {
+    places.push([match.index, match.index + match[0].length]);
+    pattern.lastIndex = match.index + (text.codePointAt(match.index) > 0xffff ? 2 : 1);
+  }
+  return places;
+}
+
 /** The way from the page's body to a place, such as `epubcfi(/4!2/0:17)`. */
 function addressOf(body, node, offset) {
   if (!body.contains(node)) return null;
@@ -100,6 +123,7 @@ export class Reader {
     this.ratio = 0;
     this.isRestoring = false;
     this.wasHidden = false;
+    this.waiting = null;
     this.isClosed = false;
     this.report = null;
     this.listen();
@@ -197,14 +221,30 @@ export class Reader {
   }
 
   returnTo(target) {
-    this.goTo(JSON.parse(target));
-    this.tellPlace();
+    this.move(() => {
+      this.goTo(JSON.parse(target));
+      this.tellPlace();
+    });
   }
 
   /** Shows the part of a chapter that a link names. */
   goToFragment(name) {
-    const top = this.topOf(name);
-    if (top !== null) this.window.scrollTo(0, top);
+    this.move(() => {
+      const top = this.topOf(name);
+      if (top !== null) this.window.scrollTo(0, top);
+    });
+  }
+
+  /** Goes somewhere, also if the tab is only just coming to the front. The page then stays there. */
+  move(go) {
+    this.waiting = this.isHidden ? go : null;
+    if (this.waiting) return;
+    go();
+    this.keepRatio();
+  }
+
+  keepRatio() {
+    if (this.scrollable > 0) this.ratio = limit(this.window.scrollY / this.scrollable, 0, 1);
   }
 
   /** How far to scroll for that part, if there is one. */
@@ -347,6 +387,42 @@ export class Reader {
     return this.selected?.toString() ?? "";
   }
 
+  /** All words that can be searched for. A drawing that is a chapter of its own has no body. */
+  get words() {
+    const isShown = (node) => !node.parentElement.closest("script, style, [hidden]");
+    return new Corpus(this.page.body ?? this.page.documentElement, isShown);
+  }
+
+  /**
+   * The first of the selected words as JSON, and which of the places that have them it is. Without
+   * them, a quote still leads to its chapter.
+   */
+  opening() {
+    const range = this.selected?.getRangeAt(0);
+    if (!range) return undefined;
+    const corpus = this.words;
+    let [text, start, block] = ["", null, null];
+    for (const { node, start: at } of corpus.parts) {
+      if (text.length > 400) break;
+      if (!range.intersectsNode(node)) continue;
+      const from = node === range.startContainer ? range.startOffset : 0;
+      const piece = node.data.slice(from, node === range.endContainer ? range.endOffset : node.length);
+      if (start === null && !piece.trim()) continue;
+      start ??= at + from + piece.length - piece.trimStart().length;
+      // Paragraphs can touch in the file, and the words should still read apart in the link.
+      const next = node.parentElement.closest(BLOCKS);
+      text += (block && next !== block ? " " : "") + piece;
+      block = next;
+    }
+    if (start === null) return undefined;
+    const words = text.trim().split(/\s+/).slice(0, MOST_WORDS);
+    while (words.length > 1 && words.join(" ").length > MOST_LETTERS) words.pop();
+    if (words.length === 1) words[0] = [...words[0]].slice(0, LONGEST_WORD).join("");
+    const opening = words.join(" ");
+    const before = placesOf(opening, corpus.text).filter(([at]) => at <= start).length;
+    return JSON.stringify({ words: opening, nth: Math.max(0, before - 1) });
+  }
+
   /** The selected passage as JSON, or nothing. It is not selected any more then. */
   takeSelection() {
     const selection = this.selected;
@@ -378,20 +454,31 @@ export class Reader {
     return marks.length > 0;
   }
 
-  /** Selects the `nth` place with these words. The spaces between them may be any. */
+  /** Selects the `nth` place with these words. */
   showWords(words, nth) {
-    const corpus = new Corpus(this.page.body, (node) => !node.parentElement.closest("script, style, [hidden]"));
-    const plain = (part) => part.replace(/[.+*?^${}()|[\]\\]/g, "\\$&");
-    const pattern = words.trim().split(/\s+/).map(plain).join("\\s*");
-    if (!pattern) return;
-    const matches = [...corpus.text.matchAll(new RegExp(pattern, "gu"))];
-    const match = matches[nth] ?? matches[0];
-    const range = match && corpus.range([match.index, match.index + match[0].length]);
+    const corpus = this.words;
+    const places = placesOf(words, corpus.text);
+    const place = places[nth] ?? places[0];
+    const range = place && corpus.range(place);
     if (!range) return;
     const selection = this.page.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    range.startContainer.parentElement.scrollIntoView({ block: "center" });
+    this.move(() => this.center(range));
+  }
+
+  center(range) {
+    const parent = range.startContainer.parentElement;
+    parent.scrollIntoView({ block: "center" });
+    // Then the words themselves, because a paragraph can be taller than the window or the box it is in.
+    const { body, documentElement } = this.page;
+    const ownMiddle = () => middle(range.getBoundingClientRect());
+    for (let box = parent; box && box !== body && box !== documentElement; box = box.parentElement) {
+      if (box.scrollHeight > box.clientHeight && this.window.getComputedStyle(box).overflowY !== "visible") {
+        box.scrollTop += ownMiddle() - middle(box.getBoundingClientRect());
+      }
+    }
+    this.window.scrollBy(0, ownMiddle() - this.window.innerHeight / 2);
   }
 
   // What the reader does
@@ -425,6 +512,7 @@ export class Reader {
     for (const name of ["dragenter", "dragover"]) page.addEventListener(name, (event) => this.letThrough(event));
     window.addEventListener("mouseup", (event) => this.released(event));
     page.addEventListener("click", (event) => this.clicked(event));
+    page.addEventListener("contextmenu", (event) => this.clickedRight(event));
     window.addEventListener("scroll", () => this.scrolled(), { passive: true });
     window.addEventListener("resize", () => this.resized());
     this.showing = new ResizeObserver(() => this.hiddenOrShown());
@@ -448,6 +536,14 @@ export class Reader {
     }
     const mark = target.closest(MARK);
     if (mark && !this.selected) this.tell({ type: "mark", id: mark.dataset.id });
+  }
+
+  /** The app has more to offer for selected words than the browser. */
+  clickedRight(event) {
+    if (!this.selected) return;
+    event.preventDefault();
+    const { left, top } = this.frame.getBoundingClientRect();
+    this.tell({ type: "menu", x: event.clientX + left, y: event.clientY + top });
   }
 
   clicked(event) {
@@ -486,13 +582,14 @@ export class Reader {
     if (this.isHidden) this.wasHidden = true;
     else if (this.wasHidden) {
       this.wasHidden = false;
-      this.resized();
+      if (this.waiting) this.move(this.waiting);
+      else this.resized();
     }
   }
 
   scrolled() {
     if (this.isHidden || this.wasHidden) return;
-    if (!this.isRestoring && this.scrollable > 0) this.ratio = limit(this.window.scrollY / this.scrollable, 0, 1);
+    if (!this.isRestoring) this.keepRatio();
     this.report ??= setTimeout(() => {
       this.report = null;
       this.tellPlace();

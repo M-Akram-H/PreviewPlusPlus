@@ -3,7 +3,7 @@
 
 use super::{memory::Size, page, printer::Order};
 use serde::Serialize;
-use tao::window::{Fullscreen, Window, WindowBuilder};
+use tao::window::{Fullscreen, ResizeDirection, Window, WindowBuilder};
 use wry::WebView;
 
 /// What the page says.
@@ -11,6 +11,8 @@ use wry::WebView;
 pub enum Wish {
     /// To follow the pointer.
     Drag,
+    /// To be made higher or lower by its upper edge.
+    Stretch,
     Minimize,
     /// To fill the screen but for its panels, or to go back.
     Maximize,
@@ -29,6 +31,7 @@ impl Wish {
         }
         Some(match message {
             "drag" => Self::Drag,
+            "resize n" => Self::Stretch,
             "minimize" => Self::Minimize,
             "maximize" => Self::Maximize,
             "fullscreen" => Self::FullScreen,
@@ -47,9 +50,17 @@ pub struct Shown {
     pub is_tiled: bool,
     /// Another window has the keyboard.
     pub is_behind: bool,
+    /// Windows cuts the corners itself. It also keeps the edges that change the size, except for the
+    /// upper one, which is a part of the page.
+    pub is_on_windows: bool,
 }
 
 impl Shown {
+    /// Like any other window at first.
+    pub fn new() -> Self {
+        Self { is_on_windows: cfg!(windows), ..Self::default() }
+    }
+
     pub fn tell(self, page: &WebView) {
         page::tell(page, "frame", &self);
     }
@@ -58,12 +69,16 @@ impl Shown {
 /// Before the window is built.
 pub fn prepare(builder: WindowBuilder, size: Size) -> WindowBuilder {
     let builder = builder.with_fullscreen(size.is_full_screen.then_some(Fullscreen::Borderless(None)));
-    // On Linux the system draws the shadow of a window only as long as that has a frame.
-    if cfg!(target_os = "linux") {
-        // It is shown once its frame is out of the way.
-        builder.with_visible(false)
-    } else {
-        builder.with_decorations(false)
+    // On Linux the system draws the shadow of a window only as long as that has a frame. It is shown
+    // once that is out of the way.
+    #[cfg(target_os = "linux")]
+    return builder.with_visible(false);
+    #[cfg(windows)]
+    {
+        use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+        // The icon of the program, see `build.rs`.
+        let icon = tao::window::Icon::from_resource(1, None).ok();
+        builder.with_decorations(false).with_undecorated_shadow(true).with_window_icon(icon)
     }
 }
 
@@ -95,14 +110,23 @@ pub fn dress(window: &Window, changed: impl Fn(Shown) + 'static) {
             is_maximized: state.contains(WindowState::MAXIMIZED),
             is_tiled: state.contains(WindowState::TILED),
             is_behind: !window.is_active(),
+            ..Shown::new()
         });
         gtk::glib::Propagation::Proceed
     });
     window.show_all();
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn dress(_: &Window, _: impl Fn(Shown) + 'static) {}
+/// How the window is shown now. On Linux the system says so by itself.
+#[cfg(windows)]
+pub fn look(window: &Window, shown: Shown) -> Shown {
+    Shown { is_full: window.fullscreen().is_some(), is_maximized: window.is_maximized(), ..shown }
+}
+
+/// Makes the window higher or lower for as long as the button is down.
+pub fn stretch(window: &Window) {
+    let _ = window.drag_resize_window(ResizeDirection::North);
+}
 
 #[cfg(test)]
 mod tests {
@@ -112,7 +136,8 @@ mod tests {
     fn only_known_words_move_the_window() {
         assert_eq!(Wish::understand("drag"), Some(Wish::Drag));
         assert_eq!(Wish::understand("fullscreen"), Some(Wish::FullScreen));
-        assert_eq!(Wish::understand("resize n"), None);
+        assert_eq!(Wish::understand("resize n"), Some(Wish::Stretch));
+        assert_eq!(Wish::understand("resize s"), None);
         let order = Order { paper: Some((612.0, 792.0)), title: "Long".into() };
         assert_eq!(Wish::understand(r#"print {"paper":[612.0,792.0],"title":"Long"}"#), Some(Wish::Print(order)));
         assert_eq!(Wish::understand("print me"), None);

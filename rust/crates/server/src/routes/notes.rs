@@ -37,10 +37,9 @@ pub async fn save(
     Json(save): Json<SaveText>,
 ) -> Result<Json<FileVersion>> {
     in_project(app, id, move |_, project| {
-        let text = save.text.as_bytes();
         let version = match &save.base {
-            Some(base) => library::replace(&project.folder, &at.path, base, text)?,
-            None => library::overwrite(&project.folder, &at.path, text)?,
+            Some(base) => library::replace_text(&project.folder, &at.path, base, &save.text)?,
+            None => library::overwrite_text(&project.folder, &at.path, &save.text)?,
         };
         project.touch();
         Ok(Json(version))

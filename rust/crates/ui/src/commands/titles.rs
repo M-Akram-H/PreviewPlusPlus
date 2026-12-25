@@ -15,7 +15,7 @@ impl Command {
         match self {
             Self::NewWindow => "New Window",
             Self::NewSoloWindow => "New Solo Window",
-            Self::NewDocument => "New Document (.md or .pdf)…",
+            Self::NewDocument => "New Document…",
             Self::NewNote => "New Untitled Markdown Note",
             Self::OpenFile => "Open File…",
             Self::OpenWorkspace => "Open Workspace Folder…",

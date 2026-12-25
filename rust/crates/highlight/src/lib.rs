@@ -4,7 +4,7 @@
 //! it as WebAssembly on every keystroke.
 
 pub mod code;
-mod language;
+pub mod languages;
 
 use std::ops::Range;
 

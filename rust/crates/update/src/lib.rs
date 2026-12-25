@@ -23,10 +23,10 @@ mod version;
 pub use download::{Download, Package};
 pub use error::{Result, UpdateError};
 pub use github::{GitHub, Incoming, Source};
-pub use install::{Fedora, Install, PROGRAM};
+pub use install::{Fedora, Install, Windows};
 pub use release::{File, Release, read_releases};
 pub use updater::Updater;
 pub use version::Version;
 
 /// Where the releases are.
-pub const REPOSITORY: &str = "M-Akram-H/PreviewPlusPlus";
+pub const REPOSITORY: &str = "M-Akram-H/PreviewPlusPlus-Rust";

@@ -10,7 +10,7 @@ use std::{collections::HashMap, fs, path::Path};
 
 const MAX_DEPTH: usize = 24;
 /// Folders of generated files that would bury the documents.
-const SKIPPED: [&str; 3] = ["node_modules", "target", "__pycache__"];
+const SKIPPED: [&str; 4] = ["node_modules", "target", "__pycache__", "venv"];
 
 /// Files from elsewhere, in the order of their names. Those that are gone are left out.
 pub fn listed_files(paths: &[String], tags: &HashMap<String, StatusTag>) -> Vec<FileNode> {

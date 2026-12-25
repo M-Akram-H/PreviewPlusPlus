@@ -1,6 +1,6 @@
 //! The text of a note, and its way to the disk and back.
 
-use super::{json::Json, rich::Rich};
+use super::{envelope::Envelope, json::Json, rich::Rich};
 use crate::{
     api::Project,
     browser::{Debounce, on_leave},
@@ -31,6 +31,8 @@ pub struct NoteDocument {
     pub text: RwSignal<String>,
     /// How rich text looks.
     pub rich: Rich,
+    /// What the file has besides its text.
+    pub envelope: RwSignal<Envelope>,
     /// The file behind indented JSON.
     pub json: Json,
     /// Where the user is writing. `None` while they are not.
@@ -93,6 +95,7 @@ impl NoteDocument {
             path,
             text: RwSignal::new(String::new()),
             rich: Rich::new(),
+            envelope: RwSignal::default(),
             json: Json::new(kind),
             cursor: RwSignal::new(None),
             replaced: RwSignal::new(0),
@@ -198,20 +201,21 @@ impl NoteDocument {
 
     /// What there is to see of a file.
     fn take_in(self, file: String) -> Option<String> {
-        match self.kind {
-            DocumentKind::Rtf => self.rich.read(&file).ok(),
-            DocumentKind::Json => Some(self.json.read(file)),
-            _ => Some(file),
+        if self.kind == DocumentKind::Rtf {
+            return self.rich.read(&file).ok();
         }
+        let (text, envelope) = Envelope::open(file);
+        self.envelope.set(envelope);
+        Some(if self.kind == DocumentKind::Json { self.json.read(text) } else { text })
     }
 
     /// What belongs into the file. `None` if the view is gone.
     fn try_source(self) -> Option<String> {
-        match self.kind {
-            DocumentKind::Rtf => self.text.try_with_untracked(|text| self.rich.source(text)),
-            DocumentKind::Json => self.json.raw.try_get_untracked(),
-            _ => self.text.try_get_untracked(),
+        if self.kind == DocumentKind::Rtf {
+            return self.text.try_with_untracked(|text| self.rich.source(text));
         }
+        let shown = if self.kind == DocumentKind::Json { self.json.raw } else { self.text };
+        Some(self.envelope.try_get_untracked()?.close(shown.try_get_untracked()?))
     }
 
     pub(super) fn source(self) -> String {

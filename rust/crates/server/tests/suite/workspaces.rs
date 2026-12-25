@@ -13,7 +13,7 @@ use serde_json::json;
 async fn a_fresh_container_shows_its_documents() {
     let app = TestApp::start().await;
     assert_eq!(app.workspace.name, "Documents");
-    assert_eq!(app.workspace.root, app.documents.to_str().unwrap());
+    assert_eq!(app.workspace.root, library::path_text(&app.documents));
 }
 
 #[tokio::test]

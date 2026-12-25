@@ -69,5 +69,5 @@ impl App {
 
 /// Shows the documents folder right away instead of asking for the only folder there is.
 fn first_workspace(documents: &Folder) -> Workspace {
-    Workspace::folder("Documents", documents.root().to_string_lossy(), WorkspaceColor::default())
+    Workspace::folder("Documents", library::path_text(documents.root()), WorkspaceColor::default())
 }

@@ -33,25 +33,36 @@ async fn a_window_can_type_into_a_shell() {
 
     // The shell may forget what is typed before it is ready, so this asks until there is an answer.
     let (mut printed, mut answered) = (String::new(), false);
-    let expected = format!("in:{} 11 77", app.documents.display());
+    let expected = "in:documents 11 77";
+    // What is typed does not contain the answer, because the shell shows both.
+    let question = if cfg!(windows) {
+        "echo \"in:$(Split-Path -Leaf $pwd) $($Host.UI.RawUI.WindowSize.Height) $($Host.UI.RawUI.WindowSize.Width)\"\r"
+    } else {
+        "echo \"in\":$(basename \"$(pwd)\") $(stty size)\r"
+    };
     let waiting = async {
-        while !printed.contains(&expected) || !answered {
+        while !printed.contains(expected) || !answered {
             tokio::select! {
                 () = tokio::time::sleep(std::time::Duration::from_millis(500)) => {
-                    shell.send(Message::binary(&b"echo \"in\":$(pwd) $(stty size)\r"[..])).await.unwrap();
+                    shell.send(Message::binary(question)).await.unwrap();
                     shell.send(ask(TerminalRequest::WhatRuns)).await.unwrap();
                 }
                 message = shell.next() => match message.unwrap().unwrap() {
                     Message::Binary(bytes) => {
                         shell.send(ask(TerminalRequest::Seen { bytes: bytes.len() })).await.unwrap();
                         printed += &String::from_utf8_lossy(&bytes);
+                        // Windows asks the terminal where its cursor is before anything runs.
+                        if printed.contains("\x1B[6n") {
+                            printed = printed.replace("\x1B[6n", "");
+                            shell.send(Message::binary(&b"\x1B[1;1R"[..])).await.unwrap();
+                        }
                     }
                     text => answered |= matches!(news(text), TerminalNews::Runs { .. }),
                 }
             }
         }
     };
-    assert!(tokio::time::timeout(std::time::Duration::from_secs(20), waiting).await.is_ok(), "{expected}: {printed}");
+    assert!(tokio::time::timeout(std::time::Duration::from_secs(60), waiting).await.is_ok(), "{expected}: {printed}");
     shell.send(Message::binary(&b"exit\r"[..])).await.unwrap();
     while let Some(Ok(Message::Binary(_) | Message::Text(_))) = shell.next().await {}
 }

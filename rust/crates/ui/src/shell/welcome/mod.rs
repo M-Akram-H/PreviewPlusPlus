@@ -54,7 +54,7 @@ pub fn Welcome() -> impl IntoView {
             </hgroup>
             <div class="welcome-buttons">
                 {button(Command::OpenFile, Glyph::Document, "Open File…", "primary")}
-                {button(Command::NewDocument, Glyph::Compose, "New (.md / .pdf)", "")}
+                {button(Command::NewDocument, Glyph::Compose, "New Document", "")}
                 {button(Command::OpenWorkspace, Glyph::Folder, "Open Workspace…", "")}
             </div>
             <div class="welcome-hints">{HINTS.map(hint).collect_view()}</div>

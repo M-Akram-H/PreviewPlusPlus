@@ -70,8 +70,8 @@ impl PdfFile {
     /// The links on all pages, in reading order.
     pub fn links(&self) -> Result<Vec<PageLink>> {
         let document = self.document()?;
-        let pages = document.page_iter().enumerate().zip(self.spaces());
-        Ok(pages.flat_map(|(page, space)| links::read(&document, page, &space)).collect())
+        let spaces = self.spaces();
+        Ok(document.page_iter().enumerate().flat_map(|page| links::read(&document, page, &spaces)).collect())
     }
 
     /// Whether saving would silently drop the file's encryption.

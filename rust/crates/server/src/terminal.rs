@@ -17,7 +17,7 @@ pub async fn connect(mut window: WebSocket, options: Options) {
             return;
         }
     };
-    let folder = options.directory.to_string_lossy().into_owned();
+    let folder = library::path_text(&options.directory);
     let started = TerminalNews::Started { shell: shell.name().to_owned(), folder };
     if window.send(news(&started)).await.is_err() {
         return;

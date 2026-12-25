@@ -82,7 +82,7 @@ impl TestApp {
         };
         let router = server::router(Arc::new(App::new(config).unwrap()));
         let workspace = Workspace::folder("", "", Default::default());
-        Self { router, documents: documents.canonicalize().unwrap(), workspace, desktop, _temp: temp }
+        Self { router, documents: library::real_path(&documents).unwrap(), workspace, desktop, _temp: temp }
     }
 
     /// An address inside the workspace.
@@ -135,7 +135,7 @@ impl TestApp {
 
     /// Where a document is on the disk.
     pub fn absolute(&self, path: &str) -> String {
-        self.documents.join(path).to_str().unwrap().to_owned()
+        library::path_text(self.documents.join(path))
     }
 
     pub fn read(&self, path: &str) -> String {

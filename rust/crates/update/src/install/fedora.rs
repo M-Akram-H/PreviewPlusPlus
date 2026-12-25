@@ -9,7 +9,7 @@ use std::{
 };
 
 /// Where the package puts the app.
-pub const PROGRAM: &str = "/usr/bin/previewplusplus";
+const PROGRAM: &str = "/usr/bin/previewplusplus";
 /// Something else that only the package brings along.
 const LICENSES: &str = "/usr/share/licenses/previewplusplus";
 /// Exists on systems that are replaced as a whole, such as Silverblue. `dnf` changes nothing there.
@@ -74,9 +74,9 @@ impl Fedora {
         (!has_checksum).then(|| UpdateError::NoChecksum.to_string())
     }
 
-    /// Returns once the package is installed. The running app is not disturbed, because the
-    /// system keeps the old files for as long as they are in use.
-    pub fn install(&self, package: &Path, version: Version) -> Result<()> {
+    /// Nothing is taken away from the running app, because the system keeps the old files for as long
+    /// as they are in use.
+    pub(super) fn install(&self, package: &Path) -> Result<()> {
         // Into a file, not a pipe: if the app is closed now, dnf must be able to go on writing.
         let log = package.with_extension("log");
         let output = fs::File::create(&log)?;
@@ -94,13 +94,7 @@ impl Fedora {
         if !status.success() {
             return Err(UpdateError::Refused(reason(&fs::read_to_string(log).unwrap_or_default())));
         }
-        if self.installed_version() == Some(version) { Ok(()) } else { Err(UpdateError::StillOld) }
-    }
-
-    /// What the program on the disk says, which after an update is not the running one.
-    fn installed_version(&self) -> Option<Version> {
-        let output = Command::new(&self.program).arg("--version").stdin(Stdio::null()).output().ok()?;
-        String::from_utf8(output.stdout).ok()?.split_whitespace().last()?.parse().ok()
+        Ok(())
     }
 }
 
@@ -224,7 +218,7 @@ mod tests {
             fedora.dnf = script("dnf", &format!("echo \"$@\" > {}/said; echo installed", temp.path().display()));
             fedora.program = script("program", &format!("echo previewplusplus {version_afterwards}"));
             let package = temp.path().join("app.rpm");
-            let result = fedora.install(&package, Version(0, 3, 0));
+            let result = crate::Install::Fedora(fedora).install(&package, Version(0, 3, 0));
             let said = fs::read_to_string(temp.path().join("said")).unwrap_or_default();
             (result, said.replace(temp.path().to_str().unwrap(), ""))
         }

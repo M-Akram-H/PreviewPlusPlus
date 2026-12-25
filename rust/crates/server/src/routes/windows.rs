@@ -58,7 +58,7 @@ pub struct StartIn {
 pub async fn pick_folder(State(app): Shared, Query(start): Query<StartIn>) -> Result<Json<Option<String>>> {
     blocking(move || {
         let picked = app.config.host.pick_folder(start.folder.as_deref());
-        Ok(Json(picked.map(|path| path.to_string_lossy().into_owned())))
+        Ok(Json(picked.map(library::path_text)))
     })
     .await
 }
@@ -67,7 +67,7 @@ pub async fn pick_documents(State(app): Shared, Query(start): Query<StartIn>) ->
     blocking(move || {
         let picked = app.config.host.pick_documents(start.folder.as_deref());
         // Tabs and lists know files by their real paths.
-        let real = |path: PathBuf| path.canonicalize().unwrap_or(path).to_string_lossy().into_owned();
+        let real = |path: PathBuf| library::path_text(library::real_path(&path).unwrap_or(path));
         Ok(Json(picked.into_iter().map(real).collect()))
     })
     .await

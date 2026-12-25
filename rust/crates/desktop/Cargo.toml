@@ -15,7 +15,6 @@ path = "src/main.rs"
 anyhow.workspace = true
 clap = { version = "4", features = ["derive", "env"] }
 dirs.workspace = true
-gtk = "0.19"
 library.workspace = true
 model.workspace = true
 percent-encoding.workspace = true
@@ -35,7 +34,24 @@ uuid.workspace = true
 wry = "0.58"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
 webkit2gtk = "3.1"
+
+[target.'cfg(windows)'.dependencies]
+clipboard-win = { version = "5.4", features = ["std"] }
+webview2-com = "0.39"
+windows = { workspace = true, features = [
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Ole",
+    "Win32_System_SystemServices",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
 
 [dev-dependencies]
 tempfile.workspace = true

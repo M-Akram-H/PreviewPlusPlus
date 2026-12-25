@@ -11,6 +11,7 @@ pub fn About() -> impl IntoView {
             <strong>{APP_NAME}</strong>
             <span class="about-version">{format!("v{}", env!("CARGO_PKG_VERSION"))}</span>
             <p>"Built by Vaasu Changotra"</p>
+            <p class="about-port">"Rust port maintained by M-Akram-HL"</p>
         </div>
     }
 }

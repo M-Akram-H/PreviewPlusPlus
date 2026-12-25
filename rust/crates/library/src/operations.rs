@@ -3,9 +3,9 @@
 use crate::{
     Folder, LibraryError, Result, check_name,
     names::{free_copy, free_path},
-    write_new,
+    real_path, write_new,
 };
-use model::file::join;
+use model::{document::DocumentKind, file::join};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -38,7 +38,7 @@ pub fn rename(folder: &Folder, path: &str, name: &str) -> Result<String> {
     let source = movable(folder, path)?;
     let target = source.with_file_name(with_extension(&source, check_name(name)?));
     // On a case-insensitive disk "Notes.md" already exists when renaming "notes.md".
-    let same_file = target.canonicalize().is_ok_and(|existing| existing == source);
+    let same_file = real_path(&target).is_ok_and(|existing| existing == source);
     if target.exists() && !same_file {
         return Err(LibraryError::AlreadyExists);
     }
@@ -46,8 +46,14 @@ pub fn rename(folder: &Folder, path: &str, name: &str) -> Result<String> {
     relative(folder, &target)
 }
 
-/// Leaving the extension out means "keep it", not "make this file unreadable".
+/// Leaving the extension out means "keep it", not "make this file unreadable". From one kind of text
+/// to another it can change, as from `notes.txt` to `notes.py`.
 pub fn with_extension(source: &Path, name: &str) -> String {
+    let is_plain = |kind: DocumentKind| kind.is_editable_text() && kind != DocumentKind::Rtf;
+    let is_known = |path: &str| DocumentKind::detect(path).is_some_and(is_plain);
+    if is_known(name) && DocumentKind::opens_as(&source.to_string_lossy()).is_some_and(is_plain) {
+        return name.trim_end().to_owned();
+    }
     match source.extension().and_then(|extension| extension.to_str()) {
         Some(extension)
             if source.is_file() && !name.to_lowercase().ends_with(&format!(".{}", extension.to_lowercase())) =>
@@ -85,7 +91,7 @@ pub fn duplicate(folder: &Folder, path: &str) -> Result<String> {
 
 /// Copies `source`, which may come from anywhere, into a folder of the workspace.
 pub fn paste(folder: &Folder, source: &Path, destination: &str) -> Result<String> {
-    let source = source.canonicalize()?;
+    let source = real_path(source)?;
     let destination = folder.existing(destination)?;
     if destination.starts_with(&source) && source.parent() != Some(&destination) {
         return Err(LibraryError::IntoItself);
@@ -171,10 +177,14 @@ mod tests {
         assert_eq!(create_folder(&folder, "Week 1", "a/b/c").unwrap(), "Week 1/a/b/c");
         assert_eq!(create_folder(&folder, "Week 1", "a/d").unwrap(), "Week 1/a/d");
         assert!(create_folder(&folder, "", "../x").is_err());
-        let outside = tempfile::tempdir().unwrap();
-        std::os::unix::fs::symlink(outside.path(), temp.path().join("link")).unwrap();
-        assert!(create_folder(&folder, "", "link/x").is_err());
-        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+        #[cfg(unix)]
+        {
+            let outside = tempfile::tempdir().unwrap();
+            std::os::unix::fs::symlink(outside.path(), temp.path().join("link")).unwrap();
+            assert!(create_folder(&folder, "", "link/x").is_err());
+            assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+        }
+        drop(temp);
     }
 
     #[test]

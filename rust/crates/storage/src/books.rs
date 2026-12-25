@@ -2,7 +2,7 @@
 
 use crate::{Result, Store};
 use model::book::{BookMark, BookMemory, BookState};
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
 impl Store {
@@ -12,16 +12,14 @@ impl Store {
         let state = connection
             .query_row("SELECT state FROM book_states WHERE path = ?1", [path], |row| row.get::<_, String>(0))
             .optional()?;
-        let mut statement = connection.prepare("SELECT mark FROM book_marks WHERE path = ?1")?;
-        let marks = statement.query_map([path], |row| row.get::<_, String>(0))?;
-        let mut marks = marks
-            .collect::<rusqlite::Result<Vec<_>>>()?
-            .iter()
-            // One that only another version of the app understands stays where it is.
-            .filter_map(|mark| serde_json::from_str::<BookMark>(mark).ok())
-            .collect::<Vec<_>>();
-        marks.sort_by_key(|mark| (mark.chapter, mark.created));
+        let marks = marks(&connection, path)?;
         Ok(BookMemory { state: state.and_then(|state| serde_json::from_str(&state).ok()), marks })
+    }
+
+    /// Only the marks. An older database, which knows no books yet, has none.
+    pub fn book_marks(&self, path: &str) -> Result<Vec<BookMark>> {
+        let connection = self.connection();
+        if connection.table_exists(None, "book_marks")? { marks(&connection, path) } else { Ok(Vec::new()) }
     }
 
     pub fn save_book_state(&self, path: &str, state: &BookState) -> Result<()> {
@@ -47,6 +45,20 @@ impl Store {
         self.connection().execute("DELETE FROM book_marks WHERE id = ?1", [id.to_string()])?;
         Ok(())
     }
+}
+
+/// In reading order.
+fn marks(connection: &Connection, path: &str) -> Result<Vec<BookMark>> {
+    let mut statement = connection.prepare("SELECT mark FROM book_marks WHERE path = ?1")?;
+    let marks = statement.query_map([path], |row| row.get::<_, String>(0))?;
+    let mut marks = marks
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .iter()
+        // One that only another version of the app understands stays where it is.
+        .filter_map(|mark| serde_json::from_str::<BookMark>(mark).ok())
+        .collect::<Vec<_>>();
+    marks.sort_by_key(|mark| (mark.chapter, mark.created));
+    Ok(marks)
 }
 
 #[cfg(test)]
@@ -91,6 +103,30 @@ mod tests {
         store.delete_book_mark(late.id).unwrap();
         assert_eq!(store.book("/a.epub").unwrap(), BookMemory { state: Some(state), marks: vec![first, early] });
         assert_eq!(store.book("/b.epub").unwrap(), BookMemory::default());
+    }
+
+    /// Swift: DocumentCommandsTests.testMissingLibraryIsAnEmptyListAndIsNotCreated and the two after it.
+    #[test]
+    fn marks_are_read_without_touching_the_database() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = |name: &str| folder.path().join(name);
+        assert!(Store::read_only(&file("nowhere/a.sqlite")).unwrap().is_none());
+        assert!(!file("nowhere").exists());
+
+        let mark = mark(2, 1);
+        Store::open(&file("app.sqlite")).unwrap().save_book_mark("/a.epub", &mark).unwrap();
+        let store = Store::read_only(&file("app.sqlite")).unwrap().unwrap();
+        assert_eq!(store.book_marks("/a.epub").unwrap(), std::slice::from_ref(&mark));
+        assert!(store.book_marks("/b.epub").unwrap().is_empty());
+        assert!(store.save_book_mark("/a.epub", &mark).is_err());
+
+        Connection::open(file("old.sqlite")).unwrap().execute_batch("CREATE TABLE workspaces (id TEXT)").unwrap();
+        let old = Store::read_only(&file("old.sqlite")).unwrap().unwrap();
+        assert!(old.book_marks("/a.epub").unwrap().is_empty());
+        assert!(!old.connection().table_exists(None, "book_marks").unwrap());
+
+        std::fs::write(file("damaged.sqlite"), "This is no database. ".repeat(100)).unwrap();
+        assert!(Store::read_only(&file("damaged.sqlite")).unwrap().unwrap().book_marks("/a.epub").is_err());
     }
 
     #[test]

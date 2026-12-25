@@ -29,34 +29,34 @@ pub fn collect(paths: &[PathBuf], given: &[String]) -> Vec<Wish> {
 
 /// File managers write `file:///home/a%20b.pdf`, because the app also takes links.
 fn from_address(address: &Path) -> Option<PathBuf> {
-    let path = address.to_str()?.strip_prefix("file://")?;
-    let path = &path[path.find('/')?..];
+    let path = model::address::path_in(address.to_str()?)?;
     Some(percent_encoding::percent_decode_str(path).decode_utf8().ok()?.into_owned().into())
 }
 
 /// Relative paths mean nothing to an app that was started somewhere else.
 fn absolute(path: &Path) -> String {
-    let path = path.canonicalize().or_else(|_| std::path::absolute(path)).unwrap_or(path.to_owned());
-    path.to_string_lossy().into_owned()
+    let path = library::real_path(path).or_else(|_| std::path::absolute(path)).unwrap_or(path.to_owned());
+    library::path_text(path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use model::address::file_address;
     use uuid::Uuid;
 
     #[test]
     fn everything_can_come_at_once() {
         let temp = tempfile::tempdir().unwrap();
-        let base = temp.path().canonicalize().unwrap();
+        let base = library::real_path(temp.path()).unwrap();
         let (a, b, folder) = (base.join("a.pdf"), base.join("b.md"), base.join("notes"));
         std::fs::write(&a, "").unwrap();
         std::fs::create_dir(&folder).unwrap();
         let id = Uuid::new_v4();
         let link = PathBuf::from(format!("previewplusplus://open-group?id={id}"));
-        let address = PathBuf::from(format!("file://{}", a.display()).replace(".pdf", "%2Epdf"));
+        let address = PathBuf::from(file_address(&library::path_text(&a)).replace(".pdf", "%2Epdf"));
         let given = [format!(r#"{{"wish":"place","id":"{id}","new_window":true}}"#), r#"{"wish":"magic"}"#.into()];
-        let text = |path: &Path| path.to_str().unwrap().to_owned();
+        let text = |path: &Path| library::path_text(path);
         assert_eq!(
             collect(&[address, folder.clone(), link, b.clone()], &given),
             [

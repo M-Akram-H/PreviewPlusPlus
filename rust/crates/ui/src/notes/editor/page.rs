@@ -158,8 +158,14 @@ impl Editor {
                 let font = |style: &rtf::Style| app.fonts.rich_css(&style.font, style.bold, style.italic);
                 self.document.rich.runs.with(|runs| rich::page(text, runs, &marks, app.is_dark.get(), font))
             }
-            DocumentKind::Json if text.len() <= MAX_STYLED => {
-                live::plain(text, &highlight::code::spans("json", text), &marks)
+            DocumentKind::Json | DocumentKind::Code if text.len() <= MAX_STYLED => {
+                let marks = [marks, self.bracket_marks()].concat();
+                let mut page = live::plain(text, &self.code.spans.get(), &marks);
+                if self.document.kind == DocumentKind::Code && self.has_focus() {
+                    let row = row_at(&page.rows, self.selected.get_value().focus);
+                    page.rows[row].html = page.rows[row].html.replacen("class=\"line\"", "class=\"line current\"", 1);
+                }
+                page
             }
             _ => live::plain(text, &[], &marks),
         })
@@ -167,7 +173,7 @@ impl Editor {
 
     fn number_lines(self, host: &web_sys::HtmlElement) {
         let kind = self.settings(|settings| settings.line_numbers);
-        if kind == LineNumbers::Off {
+        if kind == LineNumbers::Off && self.document.kind != DocumentKind::Code {
             return;
         }
         let cursor = self.document.cursor.get_untracked().filter(|_| kind == LineNumbers::Hybrid);

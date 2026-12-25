@@ -33,7 +33,10 @@ pub fn EditorView(editor: Editor) -> impl IntoView {
     let released = window_event_listener(ev::mouseup, move |event| editor.released(&event));
     on_cleanup(move || released.remove());
     let has_title = move || is_note && app.settings.with(|settings| settings.notes.show_title);
-    let has_numbers = move || app.settings.with(|settings| settings.notes.line_numbers != LineNumbers::Off);
+    let has_numbers = move || {
+        document.kind == DocumentKind::Code
+            || app.settings.with(|settings| settings.notes.line_numbers != LineNumbers::Off)
+    };
     let checks_spelling = move || is_note && app.settings.with(|settings| settings.notes.check_spelling);
     let point_at = move |target: Option<web_sys::EventTarget>| {
         if let Some(host) = editor.host.get_untracked() {

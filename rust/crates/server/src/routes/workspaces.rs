@@ -146,8 +146,8 @@ pub async fn folders(State(app): Shared, Query(at): Query<InFolder>) -> Result<J
         folders.sort_by_key(|name| name.to_lowercase());
         let parent = folder.root().parent().filter(|parent| app.allowed_folder(parent).is_ok());
         Ok(Json(FolderListing {
-            path: folder.root().to_string_lossy().into_owned(),
-            parent: parent.map(|parent| parent.to_string_lossy().into_owned()),
+            path: library::path_text(folder.root()),
+            parent: parent.map(library::path_text),
             folders,
         }))
     })

@@ -40,6 +40,18 @@ impl PageSpace {
         Rect::spanning(self.point_to_page(x0, y0), self.point_to_page(x1, y1))
     }
 
+    /// Where a link leads on the page. What it leaves open is the page's edge.
+    pub fn spot(&self, left: Option<f64>, top: Option<f64>) -> Point {
+        let Point { x, y } = self.point_to_page(left.unwrap_or(0.0), top.unwrap_or(0.0));
+        let (mut has_x, mut has_y) = (left.is_some(), top.is_some());
+        // On a page that is turned sideways, the horizontal coordinate decides the height.
+        if self.turn() % 180.0 != 0.0 {
+            (has_x, has_y) = (has_y, has_x);
+        }
+        let within = |is_known, value: f64, most: f64| if is_known { value.clamp(0.0, most.max(0.0)) } else { 0.0 };
+        Point { x: within(has_x, x, self.size.width), y: within(has_y, y, self.size.height) }
+    }
+
     /// `[left, bottom, right, top]`, the order a PDF rectangle uses.
     pub fn rect_to_user(&self, rect: Rect) -> [f64; 4] {
         let [ax, ay] = self.point_to_user(Point { x: rect.x, y: rect.y });

@@ -10,8 +10,8 @@ Terminal=false
 StartupNotify=true
 StartupWMClass=previewplusplus
 Categories=Office;Viewer;Education;
-Keywords=pdf;markdown;latex;epub;notes;annotate;study;
-MimeType=application/pdf;application/epub+zip;text/markdown;text/plain;application/rtf;text/rtf;application/json;image/png;image/jpeg;image/gif;image/webp;image/svg+xml;image/bmp;image/tiff;image/heif;inode/directory;x-scheme-handler/previewplusplus;
+Keywords=pdf;markdown;latex;epub;notes;annotate;study;code;editor;
+MimeType=application/pdf;application/epub+zip;text/markdown;text/plain;application/rtf;text/rtf;application/json;application/yaml;application/toml;application/xml;application/javascript;application/x-shellscript;text/x-python;text/x-rust;text/x-csrc;text/x-chdr;text/x-c++src;text/x-java;text/x-go;text/css;text/csv;text/x-log;image/png;image/jpeg;image/gif;image/webp;image/svg+xml;image/bmp;image/tiff;image/heif;inode/directory;x-scheme-handler/previewplusplus;
 Actions=new-window;
 
 [Desktop Action new-window]

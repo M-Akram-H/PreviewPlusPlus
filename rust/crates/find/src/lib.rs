@@ -79,6 +79,20 @@ impl Pattern {
     }
 }
 
+/// How many times the very same words start within a part of the text, also inside of one another.
+/// The page of a book counts them like that, because it knows nothing of patterns.
+pub fn count_words(words: &str, text: &str, part: Range<usize>) -> usize {
+    let step = words.chars().next().map_or(1, char::len_utf8);
+    let (mut count, mut from) = (0, part.start);
+    while let Some(at) = text.get(from..).and_then(|text| text.find(words)).map(|at| from + at)
+        && at < part.end
+    {
+        count += 1;
+        from = at + step;
+    }
+    count
+}
+
 /// Without accents.
 fn fold(text: &str) -> String {
     text.nfd().filter(|char| !is_combining_mark(*char)).collect()
@@ -109,6 +123,17 @@ mod tests {
         let options = FindOptions { whole_word: true, match_case: true, regex: true, relaxed: false };
         assert_eq!(found(r"sample\d+", options, "sample12 sample123a Sample2 sample9"), ["sample12", "sample9"]);
         assert!(Pattern::new("[", options).is_err());
+    }
+
+    /// Swift: PreviewEPUBTests.testRevealRequestCountsMatchesThatOverlap
+    #[test]
+    fn the_same_words_can_overlap() {
+        let text = "no no no no no";
+        for (start, count) in [(0, 0), (3, 1), (6, 2), (9, 3)] {
+            assert_eq!(count_words("no no", text, 0..start), count);
+        }
+        assert_eq!(count_words("éé", "ééé é", 0..4), 2);
+        assert_eq!(count_words("a", "", 0..0), 0);
     }
 
     #[test]

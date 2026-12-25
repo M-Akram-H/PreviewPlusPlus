@@ -80,7 +80,9 @@ impl Command {
                 document.is_some_and(|document| document.find().is_some())
             }
             Self::ZoomIn | Self::ZoomOut | Self::ActualSize => match document {
-                Some(OpenDocument::Note(note)) => note.document.kind == DocumentKind::Markdown,
+                Some(OpenDocument::Note(note)) => {
+                    matches!(note.document.kind, DocumentKind::Markdown | DocumentKind::Code)
+                }
                 document => document.is_some(),
             },
             Self::FitWidth | Self::FitWidthAlias | Self::FitHeight | Self::FitHeightAlias => {

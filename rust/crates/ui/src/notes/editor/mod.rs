@@ -5,6 +5,7 @@
 //!
 //! * `page` knows what is on the page and turns places there into positions in the text.
 //! * `keyboard` and `pointer` take what the user does, `clipboard` what comes from elsewhere.
+//! * `code` is what keys do in programs.
 //! * `history` is behind undo and redo.
 //! * `blocks` fetches boxes and pictures, which only the server can draw.
 //!
@@ -12,6 +13,7 @@
 
 mod blocks;
 mod clipboard;
+mod code;
 mod history;
 mod keyboard;
 mod page;
@@ -23,6 +25,7 @@ pub use view::EditorView;
 
 use super::{
     armed::Format,
+    code::Code,
     completion::Completion,
     document::NoteDocument,
     editing::{self, Change},
@@ -62,6 +65,7 @@ pub struct Editor {
     written: StoredValue<Option<Selected>>,
     shown: StoredValue<Shown>,
     history: RwSignal<History>,
+    pub code: Code,
     blocks: Blocks,
     pub embeds: Embeds,
     /// What the next selection becomes.
@@ -112,6 +116,7 @@ impl Editor {
             written: StoredValue::new(None),
             shown: StoredValue::default(),
             history: RwSignal::default(),
+            code: Code::new(document),
             blocks: Blocks::new(document),
             embeds: Embeds::new(),
             armed: RwSignal::new(None),
@@ -303,6 +308,7 @@ impl Editor {
         self.focus();
         self.select(range);
         self.reveal_line(line);
+        self.reveal();
     }
 
     /// Reads the settings for notes, as they are now.

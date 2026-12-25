@@ -103,6 +103,16 @@
   color: var(--quiet);
 }
 
+/* What the find bar has found, in the colours that PDFs have for it (51-drawings.css). */
+.editor .found {
+  border-radius: 2px;
+  background: rgb(255 204 0 / 40%);
+}
+
+.editor .found.current {
+  background: rgb(255 149 0 / 60%);
+}
+
 /* Headings */
 
 .line:is(.h1, .h2, .h3, .h4, .h5, .h6) {

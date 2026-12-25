@@ -9,4 +9,5 @@ publish.workspace = true
 
 [dependencies]
 bitflags = "2"
+model.workspace = true
 unicode-width = "0.2"

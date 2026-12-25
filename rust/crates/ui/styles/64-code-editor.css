@@ -1,0 +1,65 @@
+/* Code. Its lines do not break, their numbers stay where they are, and all letters have the same width. */
+
+.note.code .editor {
+  max-width: none;
+  color: var(--code-text);
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+
+/* A click on a number belongs to the line, not to the empty space beside it. */
+.note.code:not(.wrapped) .editor {
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 0;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.note.code:not(.wrapped) .line {
+  padding-inline-end: 3em;
+}
+
+.note.code:not(.wrapped) .line::before {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  display: inline-block;
+  box-sizing: border-box;
+  /* Together this is as wide as eight letters of the text, so that tabs end where they should. */
+  width: 8.8ch;
+  margin-inline-end: 1.2ch;
+  background: var(--sheet);
+  vertical-align: top;
+}
+
+/* What the note above does with long lines. */
+.note.code.wrapped .editor {
+  padding-inline: 8ch 2em;
+}
+
+.note.code .line.current {
+  background: color-mix(in srgb, var(--ink-full) 4%, transparent);
+}
+
+.note.code:not(.wrapped) .line.current::before {
+  background: color-mix(in srgb, var(--ink-full) 4%, var(--sheet));
+}
+
+.note.code .line.current::before {
+  color: var(--quiet);
+}
+
+.bracket {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.status-pill .line-field {
+  width: 64px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 11px;
+}

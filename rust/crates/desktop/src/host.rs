@@ -37,7 +37,9 @@ impl Host for Desktop {
 
     fn pick_documents(&self, start: Option<&Path>) -> Vec<PathBuf> {
         let extensions: Vec<&str> = DocumentKind::FILES.iter().flat_map(|kind| kind.extensions()).copied().collect();
-        dialog("Open documents", start).add_filter("Documents", &extensions).pick_files().unwrap_or_default()
+        // Code has more endings than a filter can show, and some files have none.
+        let dialog = dialog("Open documents", start).add_filter("All files", &["*"]);
+        dialog.add_filter("Documents", &extensions).pick_files().unwrap_or_default()
     }
 
     fn reveal(&self, paths: &[PathBuf]) {
@@ -45,7 +47,10 @@ impl Host for Desktop {
     }
 
     fn show_info(&self, paths: &[PathBuf]) {
+        #[cfg(target_os = "linux")]
         files::show_info(paths);
+        #[cfg(windows)]
+        self.ask(Request::ShowInfo(paths.to_vec()));
     }
 
     fn apps_for(&self, path: &Path) -> Vec<OtherApp> {

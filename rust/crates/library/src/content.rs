@@ -1,6 +1,6 @@
 //! Reading and saving files.
 
-use crate::{Folder, LibraryError, Result, names::free_path, version_of};
+use crate::{Folder, LibraryError, Result, encoding::Encoding, names::free_path, version_of};
 use model::{
     document::{DocumentKind, FileVersion},
     file::TextFile,
@@ -22,7 +22,8 @@ pub fn read_text(folder: &Folder, path: &str) -> Result<TextFile> {
     let text = if DocumentKind::detect(path) == Some(DocumentKind::Rtf) {
         rtf::to_source(&bytes)
     } else {
-        String::from_utf8(bytes).map_err(|_| LibraryError::NotText)?
+        let encoding = Encoding::of(&bytes).ok_or(LibraryError::NotText)?;
+        encoding.read(&bytes).ok_or(LibraryError::NotText)?
     };
     Ok(TextFile { text, version })
 }
@@ -46,14 +47,25 @@ pub fn replace(folder: &Folder, path: &str, base: &FileVersion, bytes: &[u8]) ->
     Ok(version_of(bytes))
 }
 
-/// Saves the file whatever is on the disk now, even when it is gone.
-pub fn overwrite(folder: &Folder, path: &str, bytes: &[u8]) -> Result<FileVersion> {
+/// The same for text, which stays written like the file was.
+pub fn replace_text(folder: &Folder, path: &str, base: &FileVersion, text: &str) -> Result<FileVersion> {
+    let encoding = encoding_of(&folder.existing(path)?);
+    replace(folder, path, base, &encoding.write(text))
+}
+
+/// Saves the text whatever is on the disk now, even when the file is gone.
+pub fn overwrite_text(folder: &Folder, path: &str, text: &str) -> Result<FileVersion> {
     let target = folder.resolve(path)?;
     if target.is_dir() {
         return Err(LibraryError::AlreadyExists);
     }
-    write_whole(&target, bytes)?;
-    Ok(version_of(bytes))
+    let bytes = encoding_of(&target).write(text);
+    write_whole(&target, &bytes)?;
+    Ok(version_of(&bytes))
+}
+
+fn encoding_of(file: &Path) -> Encoding {
+    fs::read(file).ok().and_then(|bytes| Encoding::of(&bytes)).unwrap_or(Encoding::Utf8)
 }
 
 /// Saves a new file, numbering its name if that is taken. Returns the relative path.
@@ -112,14 +124,31 @@ mod tests {
     }
 
     #[test]
+    fn old_files_stay_as_they_are_written() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = Folder::open(temp.path()).unwrap();
+        let path = write_new(&folder, "", "old.ini", b"name=gr\xfcn").unwrap();
+        let file = read_text(&folder, &path).unwrap();
+        assert_eq!(file.text, "name=grün");
+        let version = replace_text(&folder, &path, &file.version, "name=blaß").unwrap();
+        assert_eq!(read_bytes(&folder, &path).unwrap(), b"name=bla\xdf");
+        assert_eq!(read_text(&folder, &path).unwrap().version, version);
+        overwrite_text(&folder, &path, "ä").unwrap();
+        assert_eq!(read_bytes(&folder, &path).unwrap(), b"\xe4");
+
+        let program = write_new(&folder, "", "program", b"\x7fELF\0").unwrap();
+        assert!(matches!(read_text(&folder, &program), Err(LibraryError::NotText)));
+    }
+
+    #[test]
     fn overwriting_brings_a_lost_file_back() {
         let temp = tempfile::tempdir().unwrap();
         let folder = Folder::open(temp.path()).unwrap();
-        assert!(matches!(replace(&folder, "note.md", &version_of(b""), b"one"), Err(LibraryError::NotFound)));
+        assert!(matches!(replace_text(&folder, "note.md", &version_of(b""), "one"), Err(LibraryError::NotFound)));
 
-        let version = overwrite(&folder, "note.md", b"one").unwrap();
+        let version = overwrite_text(&folder, "note.md", "one").unwrap();
         assert_eq!(read_text(&folder, "note.md").unwrap(), TextFile { text: "one".into(), version });
-        assert!(overwrite(&folder, "../note.md", b"one").is_err());
+        assert!(overwrite_text(&folder, "../note.md", "one").is_err());
     }
 
     #[cfg(unix)]

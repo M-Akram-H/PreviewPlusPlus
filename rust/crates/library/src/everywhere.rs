@@ -1,8 +1,9 @@
 //! Searches folders that belong to no workspace for files with a certain name.
 //!
 //! Swift: searchFiles in FileSystemService+Search.swift, MacSpotlightSearchRunner in
-//! QuickOpenAddressBar.swift. macOS keeps a list of all files, Linux does not.
+//! QuickOpenAddressBar.swift. macOS keeps a list of all files. Not every other system does.
 
+use crate::path_text;
 use model::{
     document::DocumentKind,
     quick_open::{FoundFile, ON_COMPUTER, best_matches},
@@ -14,7 +15,8 @@ const MAX_DEPTH: usize = 4;
 /// Where the search in one folder ends. Otherwise a huge one would hold up all others.
 const MAX_ENTRIES: usize = 20_000;
 /// What programs make for themselves.
-const SKIPPED: [&str; 14] = [
+const SKIPPED: [&str; 15] = [
+    "AppData",
     "node_modules",
     "DerivedData",
     "Library",
@@ -89,11 +91,13 @@ fn collect(
             inner.push(path);
             continue;
         }
-        let Some((name, address)) = name.to_str().zip(path.to_str()).filter(|_| kind.is_file()) else { continue };
+        let Some((name, address)) = name.to_str().zip(path.to_str().map(path_text)).filter(|_| kind.is_file()) else {
+            continue;
+        };
         let Some(kind) = DocumentKind::detect(name).filter(|kind| kinds.contains(kind)) else { continue };
         let parent = folder.file_name().unwrap_or_default().to_string_lossy();
         let location = format!("{parent}/{name}");
-        if !found(FoundFile { path: address.to_owned(), name: name.to_owned(), location, kind }) {
+        if !found(FoundFile { path: address, name: name.to_owned(), location, kind }) {
             return false;
         }
     }

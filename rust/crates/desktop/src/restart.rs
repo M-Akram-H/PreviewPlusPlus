@@ -17,10 +17,10 @@ use uuid::Uuid;
 /// Better two apps for a moment than none, should the old one hang.
 const PATIENCE: Duration = Duration::from_secs(15);
 
-/// Starts the program that the package has put in place. It goes on when this app is gone.
+/// Starts the `program` that the package has put in place. It goes on when this app is gone.
 /// It opens a window for each of the places.
-pub fn start_successor(data: &Path, places: &[Uuid]) {
-    match command(Path::new(update::PROGRAM), data, places).spawn() {
+pub fn start_successor(program: &Path, data: &Path, places: &[Uuid]) {
+    match command(program, data, places).spawn() {
         // Dropping it would close its input, and that is the sign to go on.
         Ok(child) => mem::forget(child),
         Err(error) => tracing::error!("The new version did not start: {error}"),

@@ -9,4 +9,4 @@ mod handle;
 
 pub use buttons::WindowButtons;
 pub use full_screen::FullScreenBar;
-pub use handle::use_handle;
+pub use handle::{UpperEdge, use_handle};

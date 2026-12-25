@@ -1,5 +1,5 @@
 use crate::error::{AppError, Result};
-use library::{Folder, LibraryError, Watcher, file_paths, listed_files, read_tree, sort};
+use library::{Folder, LibraryError, Watcher, file_paths, listed_files, path_text, read_tree, sort};
 use links::Index;
 use model::{
     app::ErrorCode,
@@ -163,7 +163,7 @@ impl Project {
 }
 
 fn absolute(folder: &Folder, path: &str) -> String {
-    folder.root().join(path).to_string_lossy().into_owned()
+    path_text(folder.root().join(path))
 }
 
 fn told(watcher: library::Result<Watcher>) -> Option<Watcher> {

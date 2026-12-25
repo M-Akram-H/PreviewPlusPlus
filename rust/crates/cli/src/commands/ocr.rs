@@ -14,22 +14,25 @@ pub fn run(file: &Path) -> anyhow::Result<()> {
     let pages = match DocumentKind::detect(&name) {
         Some(DocumentKind::Pdf) => {
             let file = PdfFile::open(Arc::new(bytes))?;
-            let options = RenderOptions { scale: SCALE, dark: false };
-            let read =
-                |page| anyhow::Ok(text(&ocr::recognize(&file.render(page, options)?.to_png(), f64::from(SCALE))?));
-            (0..file.page_count()).map(read).collect::<anyhow::Result<Vec<_>>>()?
+            (0..file.page_count()).map(|number| page(&file, number)).collect::<anyhow::Result<Vec<_>>>()?
         }
-        Some(DocumentKind::Image) => {
-            // Tesseract does not read every format the app does, but it always reads PNG.
-            let mut png = Vec::new();
-            let picture =
-                image::load_from_memory(&pictures::readable(&name, bytes)?).context("The picture cannot be read")?;
-            picture.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)?;
-            vec![text(&ocr::recognize(&png, f64::from(SCALE))?)]
-        }
+        Some(DocumentKind::Image) => vec![picture(&name, bytes)?],
         _ => return Err(Unsupported("Only PDFs and pictures can be recognised.").into()),
     };
-    super::print(&json!({ "path": folder.root().join(name), "text": pages.join("\n\n") }))
+    super::print(&json!({ "path": library::path_text(folder.root().join(name)), "text": pages.join("\n\n") }))
+}
+
+pub fn page(file: &PdfFile, page: usize) -> anyhow::Result<String> {
+    let picture = file.render(page, RenderOptions { scale: SCALE, dark: false })?;
+    Ok(text(&ocr::recognize(&picture.to_png(), f64::from(SCALE))?))
+}
+
+pub fn picture(name: &str, bytes: Vec<u8>) -> anyhow::Result<String> {
+    // Tesseract does not read every format the app does, but it always reads PNG.
+    let mut png = Vec::new();
+    let picture = image::load_from_memory(&pictures::readable(name, bytes)?).context("The picture cannot be read")?;
+    picture.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)?;
+    Ok(text(&ocr::recognize(&png, f64::from(SCALE))?))
 }
 
 fn text(lines: &[TextLine]) -> String {

@@ -2,7 +2,7 @@
 
 use crate::state::Draft;
 use model::{
-    document::StatusTag,
+    document::{DocumentKind, StatusTag},
     file::{FileEntry, FileNode, file_name},
 };
 
@@ -51,7 +51,7 @@ impl List<'_> {
         // Something new appears right below its folder.
         let hint = match self.draft {
             Some(Draft::NewFolder { parent }) if parent == path => Some("New Folder (or a/b/c)"),
-            Some(Draft::NewFile { parent }) if parent == path => Some("File name (e.g. notes.md)"),
+            Some(Draft::NewFile { parent }) if parent == path => Some("File name (e.g. notes.md or main.py)"),
             _ => None,
         };
         self.rows.extend(hint.map(|hint| Row::Draft { depth, value: String::new(), hint }));
@@ -68,7 +68,7 @@ impl List<'_> {
         let kind = if node.is_folder() {
             RowKind::Folder { is_open }
         } else {
-            RowKind::File { can_open: node.kind().is_some(), tag: node.tag() }
+            RowKind::File { can_open: DocumentKind::opens_as(&node.path).is_some(), tag: node.tag() }
         };
         if matches!(self.draft, Some(Draft::Rename { path }) if *path == node.path) {
             self.rows.push(Row::Draft { depth, value: file_name(&node.path).to_owned(), hint: "Name" });
@@ -86,7 +86,6 @@ impl List<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use model::document::DocumentKind;
 
     fn tree() -> Vec<FileNode> {
         let file = |path: &str, tag| FileNode {

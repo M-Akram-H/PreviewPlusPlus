@@ -38,17 +38,21 @@ impl App {
         event.prevent_default();
         let pane = browser::closest(event.target(), ".pane[data-pane]");
         let pane = pane.and_then(|pane| pane.get_attribute("data-pane")?.parse::<Uuid>().ok());
-        match self.places_of(&files) {
+        self.with_places(files, move |places, files| match places {
             Some(paths) => self.open_from(paths, files, pane),
             None => self.copy_and_open(files, pane),
-        }
+        });
     }
 
     /// Files dropped on a folder in the list. They are copied, and never moved out of other
     /// places than this workspace.
     pub fn receive(self, folder: String, files: Vec<File>) {
+        self.with_places(files, move |places, files| self.receive_from(places, folder, files));
+    }
+
+    fn receive_from(self, places: Option<Vec<String>>, folder: String, files: Vec<File>) {
         let place = untrack(|| self.current_workspace());
-        let (Some(paths), Some(place)) = (self.places_of(&files), place) else {
+        let (Some(paths), Some(place)) = (places, place) else {
             return self.receive_copies(folder, files);
         };
         if place.kind != WorkspaceKind::Folder {
@@ -77,6 +81,17 @@ impl App {
             if let Some(group) = group {
                 paths.into_iter().for_each(|path| self.put_on_list(group, path));
             }
+        });
+    }
+
+    /// Goes on with where the files lie. On Windows, the window has to be asked for that.
+    fn with_places(self, files: Vec<File>, go_on: impl FnOnce(Option<Vec<String>>, Vec<File>) + 'static) {
+        if untrack(|| self.is_desktop() && !self.frame.get().is_on_windows) {
+            return go_on(self.places_of(&files), files);
+        }
+        spawn_local(async move {
+            let places = if browser::hand_over(&files).await { self.places_of(&files) } else { None };
+            go_on(places, files);
         });
     }
 

@@ -1,12 +1,13 @@
 //! Clickable areas stored in the file.
 
-use super::destination::Destinations;
+use super::destination::{Destination, Destinations};
 use crate::{annotations, space::PageSpace};
 use lopdf::{Dictionary, Document, Object, ObjectId};
 use model::pdf::{PageLink, PageLinkTarget};
 
 /// The links on the page `id`, which has the number `page`.
-pub fn read(document: &Document, (page, id): (usize, ObjectId), space: &PageSpace) -> Vec<PageLink> {
+pub fn read(document: &Document, (page, id): (usize, ObjectId), spaces: &[PageSpace]) -> Vec<PageLink> {
+    let Some(space) = spaces.get(page) else { return Vec::new() };
     let destinations = Destinations::new(document);
     annotations::entries(document, id)
         .iter()
@@ -14,9 +15,11 @@ pub fn read(document: &Document, (page, id): (usize, ObjectId), space: &PageSpac
         .filter(|link| link.get(b"Subtype").and_then(Object::as_name).is_ok_and(|kind| kind == b"Link"))
         .filter_map(|link| {
             let bounds = space.rect_to_page(annotations::numbers(document, link, b"Rect")?);
-            let target = web_address(document, link)
-                .map(PageLinkTarget::Url)
-                .or_else(|| destinations.page_for(link).map(PageLinkTarget::Page))?;
+            let inside = || {
+                let Destination { page, left, top } = destinations.of(link)?;
+                Some(PageLinkTarget::Page { page, spot: spaces.get(page)?.spot(left, top) })
+            };
+            let target = web_address(document, link).map(PageLinkTarget::Url).or_else(inside)?;
             Some(PageLink { page, bounds, target })
         })
         .collect()

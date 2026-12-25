@@ -26,9 +26,19 @@ fn run() -> anyhow::Result<()> {
     if !arguments.first().is_some_and(is_command) {
         return opening::run(arguments);
     }
-    match Arguments::parse().command {
+    let arguments = match Arguments::try_parse() {
+        Ok(arguments) => arguments,
+        Err(error) => {
+            // Asking for help is no mistake.
+            let code = if error.use_stderr() { failure::USAGE } else { 0 };
+            error.print()?;
+            std::process::exit(code.into());
+        }
+    };
+    match arguments.command {
         Command::Serve(options) => commands::serve::run(options),
         Command::List { folder } => commands::list::run(&folder),
+        Command::Search { text, place, ocr } => commands::search::run(&text, &place, ocr),
         Command::Read { file } => commands::read::run(&file),
         Command::Ocr { file } => commands::ocr::run(&file),
         Command::Glance { dark, file } => commands::glance::run(&file, dark),

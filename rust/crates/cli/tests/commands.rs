@@ -46,6 +46,13 @@ fn failures_have_the_documented_exit_codes() {
     assert_eq!(code(&["read", "missing.md"]), Some(66));
     assert_eq!(code(&["annotations", "a.md"]), Some(65));
     assert_eq!(code(&["read", "b.pdf"]), Some(65));
+    assert_eq!(code(&["search", "owl", "missing"]), Some(66));
+    std::fs::write(at.join("c.exe"), "").unwrap();
+    assert_eq!(code(&["search", "owl", "c.exe"]), Some(65));
+    for wrong in [&["search"] as &[&str], &["search", " \n"], &["search", "a", ".", "b"], &["search", "a", "--deep"]] {
+        assert_eq!(code(wrong), Some(64), "{wrong:?}");
+    }
+    assert_eq!(code(&["search", "--help"]), Some(0));
 }
 
 #[test]
@@ -76,10 +83,11 @@ fn says_why_something_cannot_be_opened() {
     assert!(complaint(&["a.md", "--fast"]).contains("Unknown option '--fast'"));
     assert!(complaint(&["a.md", "-g", "-Nowhere"]).contains("No workspaces exist yet."));
 
-    let workspace = Workspace::folder("My Notes", at.to_str().unwrap(), WorkspaceColor::Rose);
+    let workspace = Workspace::folder("My Notes", library::path_text(at), WorkspaceColor::Rose);
     let store = Store::open(&storage::database(&at.join("data"))).unwrap();
     store.save_workspace(&workspace).unwrap();
-    assert!(complaint(&["a.md", "-g", "-Nowhere"]).contains("  - My Notes [Pink]  /"));
+    let listed = format!("  - My Notes [Pink]  {}", workspace.root);
+    assert!(complaint(&["a.md", "-g", "-Nowhere"]).contains(&listed));
     let output = |arguments: &[&str]| String::from_utf8(run(at, arguments).stdout).unwrap();
     assert_eq!(output(&["--completion-candidates", "workspace-ids"]), format!("{}\tMy Notes\n", workspace.id));
     assert_eq!(output(&["--completion-candidates", "workspace-names"]), "-My Notes\n");

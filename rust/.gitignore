@@ -7,3 +7,5 @@
 !/documents/Welcome.md
 # Made by the example `verdicts`
 /crates/latex/data/verdicts.json
+# Downloaded by build.ps1
+/packaging/windows/MicrosoftEdgeWebview2Setup.exe

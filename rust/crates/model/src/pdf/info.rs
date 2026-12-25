@@ -1,6 +1,6 @@
 //! What a PDF is made of: pages, chapters and links.
 
-use super::Rect;
+use super::{Point, Rect};
 use crate::document::FileVersion;
 use serde::{Deserialize, Serialize};
 
@@ -39,9 +39,13 @@ pub struct PageLink {
     pub target: PageLinkTarget,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PageLinkTarget {
-    Page(usize),
+    Page {
+        page: usize,
+        /// Where on that page. A link can leave this open, and then it is the page's edge.
+        spot: Point,
+    },
     Url(String),
 }

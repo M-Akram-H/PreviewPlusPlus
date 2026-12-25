@@ -11,15 +11,31 @@ pub fn PageLinks(index: usize, viewer: Viewer, scale: Memo<f64>) -> impl IntoVie
     });
     let link = move |link: PageLink| {
         let title = match &link.target {
-            PageLinkTarget::Page(page) => format!("Go to page {}", page + 1),
+            PageLinkTarget::Page { page, .. } => format!("Go to page {}", page + 1),
             PageLinkTarget::Url(address) => address.clone(),
+        };
+        // With Ctrl held down, a card beside the link shows where it leads.
+        let (page, top) = match link.target {
+            PageLinkTarget::Page { page, spot } => (Some(page), Some(spot.y)),
+            PageLinkTarget::Url(_) => (None, None),
         };
         let follow = move |event: web_sys::MouseEvent| {
             event.prevent_default();
             viewer.follow(&link.target);
         };
         let place = move || position(link.bounds, scale.get());
-        view! { <a class="page-link" href="#" title=title.clone() aria-label=title style=place on:click=follow></a> }
+        view! {
+            <a
+                class="page-link"
+                href="#"
+                title=title.clone()
+                aria-label=title
+                data-page=page
+                data-top=top
+                style=place
+                on:click=follow
+            ></a>
+        }
     };
     // Links would be in the way of a tool.
     view! {

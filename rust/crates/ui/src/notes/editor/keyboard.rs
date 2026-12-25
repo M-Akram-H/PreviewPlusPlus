@@ -48,6 +48,9 @@ impl Editor {
         if self.completion.key(self, event) {
             return true;
         }
+        if self.is_code() && self.code_key(event) {
+            return true;
+        }
         let ctrl = event.ctrl_key() || event.meta_key();
         if !event.alt_key() && ctrl {
             return match (event.key().to_lowercase().as_str(), event.shift_key()) {
@@ -103,6 +106,9 @@ impl Editor {
     }
 
     fn tab(self, event: &ev::KeyboardEvent) {
+        if self.is_code() {
+            return self.code_tab(event.shift_key());
+        }
         if self.is_note() && self.formula_key(event) {
             return;
         }
@@ -187,6 +193,9 @@ impl Editor {
                 return self.change(change, true);
             }
         }
+        if let Some(change) = self.is_code().then(|| self.code_input(text)).flatten() {
+            return self.change(change, true);
+        }
         self.write_plainly(text);
     }
 
@@ -195,6 +204,9 @@ impl Editor {
     }
 
     pub fn new_line(self) {
+        if self.is_code() {
+            return self.code_line();
+        }
         let selection = self.selection();
         let is_code = !self.is_note() || self.note.with_untracked(|note| note.is_code(selection.start));
         let next = (selection.is_empty() && !is_code)
@@ -213,6 +225,13 @@ impl Editor {
         }
         if !is_forward && step == Step::Letter && self.shift_item(ItemKey::Backspace) {
             return;
+        }
+        if self.is_code()
+            && !is_forward
+            && step == Step::Letter
+            && let Some(change) = self.code_back()
+        {
+            return self.change(change, true);
         }
         let cursor = selection.start;
         let range = self.document.text.with_untracked(|text| {

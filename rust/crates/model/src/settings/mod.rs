@@ -46,7 +46,8 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub const DEFAULT_SEARCH_KINDS: [DocumentKind; 3] = [DocumentKind::Pdf, DocumentKind::Markdown, DocumentKind::Epub];
+    pub const DEFAULT_SEARCH_KINDS: [DocumentKind; 4] =
+        [DocumentKind::Pdf, DocumentKind::Markdown, DocumentKind::Code, DocumentKind::Epub];
 
     /// Ask starts switched off. Its button shows until a first choice is made, then the switch decides.
     pub const fn shows_ask(&self) -> bool {

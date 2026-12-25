@@ -6,6 +6,7 @@ use library::LibraryError;
 use pdf::PdfError;
 use std::process::ExitCode;
 
+pub const USAGE: u8 = 64;
 const BAD_DATA: u8 = 65;
 const NO_INPUT: u8 = 66;
 const IO_ERROR: u8 = 74;

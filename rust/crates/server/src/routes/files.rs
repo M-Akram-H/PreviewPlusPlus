@@ -76,7 +76,7 @@ fn rename_everywhere(app: &App, folder: &Folder, path: &str, name: &str) -> Resu
 /// Everyone who knows a file has to learn its new name.
 fn follow(app: &App, folder: &Folder, from: &std::path::Path, to: &str) -> Result<()> {
     let to = folder.existing(to)?;
-    let (from, to) = (from.to_string_lossy().into_owned(), to.to_string_lossy().into_owned());
+    let (from, to) = (library::path_text(from), library::path_text(to));
     app.store.follow_move(&from, &to)?;
     app.projects.close_all();
     app.floating_moved(&from, &to)?;
@@ -87,13 +87,15 @@ fn follow(app: &App, folder: &Folder, from: &std::path::Path, to: &str) -> Resul
 /// Makes a document in a folder that belongs to no workspace, and returns its absolute path.
 pub async fn create_anywhere(State(app): Shared, Json(mut operation): Json<FileOperation>) -> Result<Json<String>> {
     blocking(move || {
-        let (FileOperation::CreateNote { parent, .. } | FileOperation::CreatePdf { parent, .. }) = &mut operation
+        let (FileOperation::CreateNote { parent, .. }
+        | FileOperation::CreatePdf { parent, .. }
+        | FileOperation::CreateFile { parent, .. }) = &mut operation
         else {
             return Err(AppError::new(ErrorCode::Invalid, "Only documents can be made without a workspace."));
         };
         let folder = app.allowed_folder(std::path::Path::new(&std::mem::take(parent)))?;
         let path = create(&folder, operation)?;
-        Ok(Json(folder.root().join(path).to_string_lossy().into_owned()))
+        Ok(Json(library::path_text(folder.root().join(path))))
     })
     .await
 }
@@ -107,16 +109,14 @@ fn create(folder: &Folder, operation: FileOperation) -> Result<String> {
             create_file(folder, &parent, &name, "pdf", &pdf::create::blank(style)?)?
         }
         FileOperation::CreateFile { parent, name } => match DocumentKind::detect(&name) {
-            None => create_file(folder, &parent, &name, "md", b"")?,
+            None if !DocumentKind::is_whole_name(&name) => create_file(folder, &parent, &name, "md", b"")?,
             Some(DocumentKind::Pdf) => {
                 create_file(folder, &parent, &name, "pdf", &pdf::create::blank(PageStyle::Blank)?)?
             }
             Some(DocumentKind::Epub | DocumentKind::Image) => return Err(read_only()),
             Some(DocumentKind::Rtf) => create_file(folder, &parent, &name, "rtf", rtf::empty().as_bytes())?,
-            Some(_) => {
-                let extension = name.rsplit('.').next().unwrap_or_default().to_owned();
-                create_file(folder, &parent, &name, &extension, b"")?
-            }
+            // It is called what the user has typed: `main.py`, but also `Makefile`.
+            _ => write_new(folder, &parent, &name, b"")?,
         },
         _ => return Err(AppError::new(ErrorCode::Invalid, "That does not create anything.")),
     };
@@ -136,7 +136,7 @@ pub async fn upload(
     Query(upload): Query<Upload>,
     body: Bytes,
 ) -> Result<Json<FileOperationResult>> {
-    if DocumentKind::detect(&upload.name).is_none() {
+    if DocumentKind::opens_as(&upload.name).is_none() {
         // It would take up space without ever being shown.
         let message = format!("“{}” is not a kind of file the app can show.", upload.name);
         return Err(AppError::new(ErrorCode::Unsupported, message));

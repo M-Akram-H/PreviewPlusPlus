@@ -11,10 +11,11 @@ use axum::{
     extract::{Query, WebSocketUpgrade},
     response::Response,
 };
+use library::real_path;
 use model::app::ErrorCode;
 use serde::Deserialize;
 use shell::Options;
-use std::path::{Path, PathBuf};
+use std::path::{Path, PathBuf, is_separator};
 
 #[derive(Deserialize)]
 pub struct Start {
@@ -55,7 +56,7 @@ pub async fn follow(app: Shared, Json(Name { name, folder }): Json<Name>) -> Res
             app.config.host.reveal(&[path]);
             return Ok(Json(None));
         }
-        Ok(Json(Some(path.to_string_lossy().into_owned())))
+        Ok(Json(Some(library::path_text(path))))
     })
     .await
 }
@@ -68,16 +69,20 @@ fn must_be_desktop(app: &App) -> Result<()> {
 }
 
 fn locate(name: &str, folder: &Path) -> Option<PathBuf> {
-    let name = match name.split_once(':') {
-        // "a.rs:12:5"
-        Some((file, line)) if line.chars().all(|c| c.is_ascii_digit() || c == ':') => file,
-        _ => name,
-    };
+    let mut name = name;
+    // "a.rs:12:5"
+    while let Some((file, number)) = name.rsplit_once(':')
+        && number.chars().all(|c| c.is_ascii_digit())
+    {
+        name = file;
+    }
     let path = match name.strip_prefix('~') {
-        Some(rest) if rest.is_empty() || rest.starts_with('/') => home()?.join(rest.trim_start_matches('/')),
+        Some(rest) if rest.is_empty() || rest.starts_with(is_separator) => {
+            home()?.join(rest.trim_start_matches(is_separator))
+        }
         _ => folder.join(name),
     };
-    path.canonicalize().ok()
+    real_path(path).ok()
 }
 
 fn home() -> Option<PathBuf> {
@@ -86,7 +91,7 @@ fn home() -> Option<PathBuf> {
 
 /// The folder with `ppp` in it, so that shells and coding agents can always call it.
 fn tools() -> Option<PathBuf> {
-    let folder = std::env::current_exe().ok()?.canonicalize().ok()?.parent()?.to_owned();
+    let folder = real_path(std::env::current_exe().ok()?).ok()?.parent()?.to_owned();
     folder.join(format!("ppp{}", std::env::consts::EXE_SUFFIX)).is_file().then_some(folder)
 }
 
@@ -97,7 +102,7 @@ mod tests {
     #[test]
     fn names_in_the_output_lead_to_files() {
         let temp = tempfile::tempdir().unwrap();
-        let folder = temp.path().canonicalize().unwrap();
+        let folder = real_path(temp.path()).unwrap();
         for name in ["part2", "a.rs"] {
             std::fs::write(folder.join(name), "").unwrap();
         }
@@ -106,6 +111,6 @@ mod tests {
         }
         assert_eq!(locate(folder.join("a.rs:3").to_str().unwrap(), Path::new("/")), Some(folder.join("a.rs")));
         assert_eq!(locate("missing.rs", &folder), None);
-        assert_eq!(locate("~", &folder), home().and_then(|home| home.canonicalize().ok()));
+        assert_eq!(locate("~", &folder), home().and_then(|home| real_path(home).ok()));
     }
 }

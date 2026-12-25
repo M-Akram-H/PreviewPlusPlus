@@ -15,7 +15,7 @@ pub fn prepare(command: &mut CommandBuilder, tools: Option<&Path>) {
     command.env("COLORTERM", "truecolor");
     command.env("TERM_PROGRAM", "PreviewPlusPlus");
     command.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
-    if command.get_env("LANG").is_none() && command.get_env("LC_ALL").is_none() {
+    if !cfg!(windows) && command.get_env("LANG").is_none() && command.get_env("LC_ALL").is_none() {
         // Without a locale every accented letter would be broken.
         command.env("LANG", "C.UTF-8");
     }

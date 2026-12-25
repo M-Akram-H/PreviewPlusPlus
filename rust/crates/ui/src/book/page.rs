@@ -3,12 +3,16 @@
 use super::{
     BookDocument,
     document::Goal,
-    script::{Message, OpenPage, PageMark, Setup, Target},
+    script::{Message, OpenPage, Opening, PageMark, Setup, Target},
     style::{layout, style},
 };
 use crate::browser::{self, open_externally};
 use leptos::prelude::*;
-use model::{citation::quote, search::Place};
+use model::{
+    book::BookMatch,
+    citation::{quote, quote_passage},
+    search::Place,
+};
 use std::time::Duration;
 use wasm_bindgen::{JsCast, closure::Closure};
 
@@ -115,13 +119,25 @@ impl BookDocument {
         self.page.with_value(|page| page.as_ref()?.selected_text())
     }
 
-    /// "Copy with Source": a quote for a note, with a link that leads back to the chapter.
+    pub(super) fn copy_selection(self) {
+        if let Some(text) = self.selected_text() {
+            browser::copy_text(&text);
+        }
+    }
+
+    /// "Copy with Source": a quote for a note, with a link that leads back to these words.
     pub fn copy_with_source(self) {
         let Some(text) = self.selected_text() else {
             return self.app.tell("Select text to copy it with its source");
         };
-        let place = (!self.is_outside.get_untracked()).then(|| Place::Chapter(self.chapter.get_untracked()));
-        browser::copy_text(&self.path.with_untracked(|path| quote(&text, path, place)));
+        let chapter = (!self.is_outside.get_untracked()).then(|| self.chapter.get_untracked());
+        let opening = self.page.with_value(|page| page.as_ref()?.opening());
+        let passage = chapter.zip(opening).map(|(chapter, Opening { words, nth })| BookMatch { chapter, words, nth });
+        browser::copy_text(&self.path.with_untracked(|path| match passage {
+            Some(passage) => quote_passage(&text, path, &passage),
+            // The words are only missing if there was nothing to find them by.
+            None => quote(&text, path, chapter.map(Place::Chapter)),
+        }));
         self.app.tell("Copied as Markdown");
     }
 
@@ -178,7 +194,8 @@ impl BookDocument {
 
     /// Something happened on the page. Returns whether it is done with that.
     fn hear(self, message: Message) -> bool {
-        let is_about_chapter = !matches!(message, Message::Link { .. } | Message::Website { .. });
+        let is_about_chapter =
+            !matches!(message, Message::Link { .. } | Message::Website { .. } | Message::Menu { .. });
         if is_about_chapter && self.is_outside.get_untracked() {
             return true;
         }
@@ -193,6 +210,7 @@ impl BookDocument {
             Message::Mark { id } => self.editing.set(Some(id)),
             Message::Link { path, fragment } => return self.follow(&path, fragment),
             Message::Website { address } => open_externally(&address),
+            Message::Menu { x, y } => self.menu.set(Some((x, y))),
         }
         true
     }

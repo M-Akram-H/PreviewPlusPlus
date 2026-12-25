@@ -63,7 +63,7 @@ pub fn Files() -> impl IntoView {
                 <CommandButton command=Command::NewGroup glyph=Glyph::Group title="New Group" />
             </Show>
             <Show when=has_list>
-                <CommandButton command=Command::NewDocument glyph=Glyph::Compose title="New Document (.md or .pdf)" />
+                <CommandButton command=Command::NewDocument glyph=Glyph::Compose title="New Document" />
             </Show>
             <Show when=move || has_folder.get()>
                 <IconButton glyph=Glyph::FolderPlus label="New Folder" press=new_folder />

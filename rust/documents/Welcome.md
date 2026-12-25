@@ -4,7 +4,7 @@ This folder is your workspace. Put PDFs, notes, books and pictures in here, and 
 list on the left right away.
 
 - [ ] Drop a PDF into the window and select some text to highlight it
-- [ ] Press `Ctrl+P` to jump to any document
+- [ ] Press `Ctrl+T`, or `Alt+T` in a browser, to jump to any document
 - [ ] Press `Ctrl+Shift+F` to search in all of them
 - [ ] Type two opening brackets in a note to link to another document, like [[Welcome]]
 
@@ -21,6 +21,6 @@ graph LR
 ```
 
 > [!TIP]
-> `F1` lists every shortcut.
+> `Ctrl+K` lists every shortcut.
 
 You can delete this note. #welcome

@@ -70,7 +70,7 @@ fn picture(index: usize, embedded: Embedded, scale: Memo<f64>) -> Memo<Option<St
 #[component]
 fn Link(link: PageLink, embedded: Embedded, scale: Memo<f64>) -> impl IntoView {
     let title = match &link.target {
-        PageLinkTarget::Page(page) => format!("Go to page {}", page + 1),
+        PageLinkTarget::Page { page, .. } => format!("Go to page {}", page + 1),
         PageLinkTarget::Url(address) => address.clone(),
     };
     let follow = move |event: web_sys::MouseEvent| {

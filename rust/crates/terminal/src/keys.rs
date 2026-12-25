@@ -1,6 +1,7 @@
 //! What keys, clicks and pasted text send to a program (Swift: TerminalKeys.swift).
 
 use crate::Modes;
+use model::address::{is_of_windows, native};
 
 /// The keys that are held while something else happens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -103,6 +104,15 @@ pub fn paste(text: &str, modes: Modes) -> Vec<u8> {
 /// A path as one word for a shell.
 pub fn quoted(path: &str) -> String {
     let is_plain = |c: char| c.is_alphanumeric() || "/._-+@%".contains(c);
+    if is_of_windows(path) {
+        let is_plain = |c: char| is_plain(c) || ":\\".contains(c);
+        return match native(path) {
+            path if path.chars().all(is_plain) => path,
+            // To PowerShell these mean something between the usual quotes.
+            path if path.contains(['$', '`']) => format!("'{}'", path.replace('\'', "''")),
+            path => format!("\"{path}\""),
+        };
+    }
     if !path.is_empty() && path.chars().all(is_plain) {
         return path.to_owned();
     }
@@ -169,6 +179,9 @@ mod tests {
         assert_eq!(paste("x\x1B[201~rm", bracketed), b"\x1B[200~x[201~rm\x1B[201~");
         assert_eq!(quoted("/a b/it's"), r"'/a b/it'\''s'");
         assert_eq!(quoted("/a/ü.pdf"), "/a/ü.pdf");
+        assert_eq!(quoted("C:/a/ü.pdf"), r"C:\a\ü.pdf");
+        assert_eq!(quoted("C:/a b/it's"), r#""C:\a b\it's""#);
+        assert_eq!(quoted("C:/a $b/it's"), r"'C:\a $b\it''s'");
     }
 
     #[test]

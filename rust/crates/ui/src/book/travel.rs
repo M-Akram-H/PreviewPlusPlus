@@ -4,7 +4,11 @@
 use super::document::{BookDocument, Goal};
 use crate::state::Jump;
 use leptos::prelude::*;
-use model::{book::BookSpot, search::Place, session::Location};
+use model::{
+    book::{BookMatch, BookSpot},
+    search::Place,
+    session::Location,
+};
 
 impl BookDocument {
     pub(super) fn follow_jumps(self) {
@@ -13,7 +17,8 @@ impl BookDocument {
                 return;
             }
             match self.app.take_jump(self.pane) {
-                Some(Jump::Place(Place::Chapter(chapter))) => self.enter(chapter, None),
+                Some(Jump::Place(Place::Chapter(chapter))) if self.has_chapter(chapter) => self.enter(chapter, None),
+                Some(Jump::Passage(passage)) if self.has_chapter(passage.chapter) => self.open_passage(passage),
                 Some(Jump::Back(Location { place, spot, .. })) => self.return_to(place, spot.unwrap_or_default()),
                 Some(Jump::Match { hit, .. }) => {
                     if let Some(Place::Chapter(chapter)) = hit.place {
@@ -23,6 +28,22 @@ impl BookDocument {
                 _ => {}
             }
         });
+    }
+
+    /// A link can be older than the book it leads to.
+    fn has_chapter(self, chapter: usize) -> bool {
+        chapter < untrack(|| self.chapter_count())
+    }
+
+    /// Shows the words that a link in a note was copied from.
+    fn open_passage(self, BookMatch { chapter, words, nth }: BookMatch) {
+        // An open find bar would move the page to a match of its own.
+        self.find.close();
+        let is_here = chapter == self.chapter.get_untracked() && !self.is_outside.get_untracked();
+        if is_here && self.page.with_value(Option::is_some) {
+            self.leave_for(chapter);
+        }
+        self.enter(chapter, Some(Goal::Words(words, nth)));
     }
 
     /// Something outside the book leads here. One cannot go back to what was never on screen.

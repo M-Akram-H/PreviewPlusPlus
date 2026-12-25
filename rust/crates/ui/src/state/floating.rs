@@ -60,7 +60,7 @@ impl App {
             }
             _ => false,
         };
-        DocumentKind::detect(path).is_some() && !is_broken
+        DocumentKind::opens_as(path).is_some() && !is_broken
     }
 
     pub fn toggle_floating_focused(self) {
@@ -74,7 +74,7 @@ impl App {
         if let Some(id) = untrack(|| self.afloat(path)) {
             return spawn_local(self.sink(id));
         }
-        let (Some(kind), true) = (DocumentKind::detect(path), untrack(|| self.can_float(path))) else { return };
+        let (Some(kind), true) = (DocumentKind::opens_as(path), untrack(|| self.can_float(path))) else { return };
         self.open_behind(path);
         spawn_local(self.float(path.to_owned(), kind));
     }

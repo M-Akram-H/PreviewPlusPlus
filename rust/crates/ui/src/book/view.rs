@@ -1,9 +1,10 @@
 use super::{BookDocument, mark_card::MarkCard, page::Page, toolbar::Toolbar};
 use crate::{
     browser::{is_editable, on_window_key},
+    commands::{Command, CommandItem},
     find::FindBar,
     state::{OpenDocument, use_app},
-    widgets::{Glyph, Unavailable},
+    widgets::{Glyph, Menu, MenuItem, Unavailable},
 };
 use leptos::{ev, prelude::*};
 use uuid::Uuid;
@@ -35,6 +36,10 @@ pub fn BookView(pane: Uuid) -> impl IntoView {
             <FindBar find=document.find busy="Searching…" step=move |by| document.step_match(by) />
             <Toolbar document />
             <MarkCard document />
+            <Menu at=document.menu>
+                <CommandItem command=Command::CopyWithSource />
+                <MenuItem label="Copy" hint="Ctrl+C" press=move |()| document.copy_selection() />
+            </Menu>
         </div>
     }
     .into_any()

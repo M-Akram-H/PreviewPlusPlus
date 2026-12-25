@@ -193,7 +193,7 @@ impl Embedded {
 
     pub fn follow(self, link: &PageLinkTarget) {
         match link {
-            PageLinkTarget::Page(page) => self.go_to(*page),
+            PageLinkTarget::Page { page, .. } => self.go_to(*page),
             PageLinkTarget::Url(address) => crate::browser::open_externally(address),
         }
     }

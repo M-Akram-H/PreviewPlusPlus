@@ -5,7 +5,10 @@
 use super::{App, Draft};
 use crate::{api, browser};
 use leptos::{prelude::*, task::spawn_local};
-use model::file::{FileOperation, file_name};
+use model::{
+    address::native,
+    file::{FileOperation, file_name},
+};
 
 impl App {
     /// Makes copies beside the originals. A single one gets its name right away.
@@ -72,7 +75,7 @@ impl App {
         let home = untrack(|| self.home()).unwrap_or_else(|| place.clone());
         let write = |path: &String| {
             let absolute = place.absolute(path);
-            if is_relative { home.local(&absolute) } else { absolute }
+            if is_relative { home.local(&absolute) } else { native(&absolute) }
         };
         browser::copy_text(&paths.iter().map(write).collect::<Vec<_>>().join("\n"));
     }

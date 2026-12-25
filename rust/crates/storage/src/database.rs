@@ -1,6 +1,6 @@
 use crate::schema;
 use model::settings::Settings;
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use std::{
     path::Path,
     sync::{Mutex, MutexGuard, PoisonError},
@@ -38,6 +38,17 @@ impl Store {
             store.save_settings(&Settings { tour_pending: true, ..Settings::default() })?;
         }
         Ok(store)
+    }
+
+    /// Only for looking. The database keeps its version, so whatever is asked for may not be there yet.
+    /// `None` if the app has never been started.
+    pub fn read_only(path: &Path) -> Result<Option<Self>> {
+        if !path.try_exists()? {
+            return Ok(None);
+        }
+        let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        connection.busy_timeout(Duration::from_secs(5))?;
+        Ok(Some(Self { connection: Mutex::new(connection) }))
     }
 
     /// Forgets everything when dropped. For tests.

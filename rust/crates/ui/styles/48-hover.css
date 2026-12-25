@@ -89,6 +89,34 @@
   box-shadow: var(--leaf-shadow);
 }
 
+/* The place that a link in a PDF leads to. */
+.hover-card .hover-linked {
+  display: grid;
+  overflow: hidden auto;
+  place-items: center;
+}
+
+.hover-linked img {
+  position: absolute;
+  opacity: 0;
+}
+
+.hover-linked.loaded {
+  display: block;
+  place-items: normal;
+}
+
+.hover-linked.loaded img {
+  position: static;
+  display: block;
+  max-width: none;
+  opacity: 1;
+}
+
+.hover-linked.loaded .spinner {
+  display: none;
+}
+
 .hover-picture {
   object-fit: scale-down;
 }

@@ -1,5 +1,5 @@
-//! The three buttons in the upper right corner, where windows have them on Fedora. The macOS app has
-//! its coloured ones on the left.
+//! The three buttons in the upper right corner, where windows have them on Fedora and on Windows. The
+//! macOS app has its coloured ones on the left.
 
 use crate::{browser, state::use_app};
 use leptos::prelude::*;

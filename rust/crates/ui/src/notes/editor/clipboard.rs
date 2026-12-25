@@ -5,7 +5,7 @@
 use super::Editor;
 use crate::{
     browser::files_of,
-    notes::{editing::Change, rich},
+    notes::{code::with_break, editing::Change, rich},
 };
 use leptos::{ev, prelude::*};
 use model::document::DocumentKind;
@@ -19,8 +19,11 @@ impl Editor {
 
     /// Whether anything was copied.
     pub(super) fn copy(self, event: &ev::ClipboardEvent) -> bool {
-        let text = self.selected_text();
         event.prevent_default();
+        let text = match self.line_to_copy() {
+            Some(line) => with_break(&self.document.text.with_untracked(|text| text[line].to_owned())),
+            None => self.selected_text(),
+        };
         if text.is_empty() {
             return false;
         }
@@ -35,7 +38,8 @@ impl Editor {
 
     pub(super) fn cut(self, event: &ev::ClipboardEvent) {
         if self.copy(event) {
-            self.change(Change::insert(self.selection(), ""), false);
+            let range = self.line_to_copy().unwrap_or(self.selection());
+            self.change(Change::insert(range, ""), false);
         }
     }
 
@@ -53,6 +57,9 @@ impl Editor {
         }
         if text.is_empty() {
             return;
+        }
+        if let Some(change) = self.pasted_line(&text) {
+            return self.change(change, false);
         }
         let label = self.selected_text();
         let is_link = self.document.kind == DocumentKind::Markdown && !label.is_empty() && is_address(&text);

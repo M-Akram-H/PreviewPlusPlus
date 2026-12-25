@@ -77,7 +77,7 @@ impl Glyph {
             }
             Self::Clock => circle!("M12 7v5l3.300 2"),
             Self::Close => "M6 6l12 12M18 6L6 18",
-            Self::Code => "M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14",
+            Self::Code | Self::FileCode => "M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14",
             Self::CollapseSquare => square!("M8 14l4-4 4 4"),
             Self::Compose => {
                 "M12.500 4.500h-6A2.500 2.500 0 0 0 4 7v10.500A2.500 2.500 0 0 0 6.500 20H17a2.500 2.500 0 0 0 2.500-2.500v-6M9.500 14.500l.8-3L18.800 3a1.500 1.500 0 0 1 2.200 2.200l-8.500 8.500z"

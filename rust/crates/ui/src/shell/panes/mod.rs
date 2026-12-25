@@ -114,11 +114,9 @@ pub fn Document(pane: Uuid) -> impl IntoView {
     match app.session.with_untracked(|session| session.pane(pane).map(|pane| pane.kind)) {
         None => ().into_any(),
         Some(DocumentKind::Pdf) => view! { <PdfView pane /> }.into_any(),
-        Some(DocumentKind::Markdown | DocumentKind::Text | DocumentKind::Rtf | DocumentKind::Json) => {
-            view! { <NoteView pane /> }.into_any()
-        }
+        Some(kind) if kind.is_editable_text() => view! { <NoteView pane /> }.into_any(),
         Some(DocumentKind::Epub) => view! { <BookView pane /> }.into_any(),
         Some(DocumentKind::Image) => view! { <PictureView pane /> }.into_any(),
-        Some(DocumentKind::Graph) => view! { <GraphView /> }.into_any(),
+        Some(_) => view! { <GraphView /> }.into_any(),
     }
 }

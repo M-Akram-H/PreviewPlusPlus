@@ -75,15 +75,13 @@ impl App {
 
     fn go_to_file(self, pane: Uuid, location: Location) {
         let (path, place) = (&location.path, location.place);
-        let Some(kind) = DocumentKind::detect(path) else { return };
+        let Some(kind) = DocumentKind::opens_as(path) else { return };
         let new = self.replace_pane(pane, path, kind);
         let jump = match kind {
             DocumentKind::Pdf => return self.update_view(new, |view| view.page = place),
             DocumentKind::Epub => Jump::Back(location),
-            DocumentKind::Markdown | DocumentKind::Text | DocumentKind::Rtf | DocumentKind::Json => {
-                Jump::Place(Place::Line(place))
-            }
-            DocumentKind::Image | DocumentKind::Graph => return,
+            kind if kind.is_editable_text() => Jump::Place(Place::Line(place)),
+            _ => return,
         };
         self.jump.set(Some((new, jump)));
     }

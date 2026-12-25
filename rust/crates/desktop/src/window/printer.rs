@@ -1,7 +1,8 @@
 //! Prints what the page has prepared for the printer.
 //!
 //! WebKit lets a page print only once it has nothing left to load, and this one always listens to
-//! its server. So the page asks its window, which also knows the size of the paper.
+//! its server. So the page asks its window, which also knows the size of the paper. On Windows the
+//! browser engine reads that from the page.
 
 use serde::Deserialize;
 use tao::window::Window;
@@ -66,8 +67,11 @@ fn sheet((width, height): (f64, f64)) -> gtk::PageSetup {
     setup
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn print(page: &WebView, _: &Window, _: &Order, done: impl Fn() + Clone + 'static) {
-    let _ = page.print();
-    done();
+#[cfg(windows)]
+pub fn print(page: &WebView, _: &Window, _: &Order, done: impl Fn() + Clone + Send + 'static) {
+    // The page stands still until the dialog is closed.
+    let told = done.clone();
+    if page.evaluate_script_with_callback("window.print()", move |_| told()).is_err() {
+        done();
+    }
 }

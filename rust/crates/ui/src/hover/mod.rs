@@ -1,9 +1,11 @@
 //! What appears beside a file or a link below the pointer: its full name after a moment, or with
-//! Ctrl held down what is in it.
+//! Ctrl held down what is in it. For a link within a PDF, that is the place it leads to.
 //!
 //! Swift: FileHoverPreview.swift
 
 mod content;
+mod linked_place;
+mod wanted;
 mod zone;
 
 use crate::{
@@ -12,7 +14,9 @@ use crate::{
 };
 use content::Content;
 use leptos::{ev, html, portal::Portal, prelude::*};
+use linked_place::{LinkedPage, LinkedPlace};
 use model::file::file_name;
+use wanted::Wanted;
 use web_sys::{EventTarget, HtmlElement};
 use zone::{Area, Zone};
 
@@ -25,13 +29,21 @@ const EDGE: f64 = 8.0;
 /// What the pointer is on.
 #[derive(Clone, PartialEq)]
 struct Spot {
-    path: String,
+    what: What,
     area: Area,
-    /// Links have their name in the text already.
-    is_row: bool,
 }
 
 #[derive(Clone, PartialEq)]
+enum What {
+    /// A file in a list.
+    Row(String),
+    /// A file that a link leads to. Its name is in the text already.
+    Link(String),
+    /// A place in the same PDF that a link leads to.
+    Place(LinkedPlace),
+}
+
+#[derive(Clone)]
 struct Shown {
     spot: Spot,
     /// What is in the file, or else only its name.
@@ -43,6 +55,7 @@ struct Shown {
 struct Pointer {
     at: (f64, f64),
     has_entered: bool,
+    is_pressed: bool,
 }
 
 #[component]
@@ -52,6 +65,8 @@ pub fn HoverCards() -> impl IntoView {
     let card = NodeRef::<html::Div>::new();
     let pointer = StoredValue::new(Pointer::default());
     let waiting = StoredValue::new(None::<Spot>);
+    // A click or a menu puts the name of a row away until the pointer comes back to it.
+    let dismissed = StoredValue::new(None::<What>);
     let name_delay = Debounce::new(NAME_DELAY);
     let hide = move || {
         name_delay.cancel();
@@ -70,23 +85,36 @@ pub fn HoverCards() -> impl IntoView {
                 return;
             }
         }
-        let Some(spot) = spot_at(app, target, at) else { return hide() };
-        if has_ctrl {
-            name_delay.cancel();
-            waiting.set_value(None);
-            pointer.update_value(|pointer| pointer.has_entered = false);
-            shown.set(Some(Shown { spot, is_preview: true }));
-            return;
+        let spot = spot_at(app, target, at);
+        let what = spot.as_ref().map(|spot| &spot.what);
+        if dismissed.with_value(|dismissed| dismissed.as_ref() != what) {
+            dismissed.set_value(None);
         }
-        if !spot.is_row {
+        let Some(spot) = spot else { return hide() };
+        if is_menu_open() {
+            dismissed.set_value(Some(spot.what));
             return hide();
         }
-        if waiting.with_value(|waiting| waiting.as_ref() == Some(&spot)) {
-            return;
+        let is_row = matches!(spot.what, What::Row(_));
+        match Wanted::of(is_row, has_ctrl, dismissed.with_value(Option::is_some)) {
+            Wanted::Nothing => hide(),
+            Wanted::Preview => {
+                name_delay.cancel();
+                waiting.set_value(None);
+                pointer.update_value(|pointer| pointer.has_entered = false);
+                shown.set(Some(Shown { spot, is_preview: true }));
+            }
+            Wanted::Name if waiting.with_value(|waiting| waiting.as_ref() == Some(&spot)) => {}
+            Wanted::Name => {
+                hide();
+                waiting.set_value(Some(spot.clone()));
+                name_delay.run(move || {
+                    if !is_menu_open() {
+                        shown.set(Some(Shown { spot, is_preview: false }));
+                    }
+                });
+            }
         }
-        hide();
-        waiting.set_value(Some(spot.clone()));
-        name_delay.run(move || shown.set(Some(Shown { spot, is_preview: false })));
     };
     let under_pointer = move || {
         let at = pointer.with_value(|pointer| pointer.at);
@@ -95,13 +123,15 @@ pub fn HoverCards() -> impl IntoView {
     let handles = [
         window_event_listener(ev::pointermove, move |event| {
             // A finger does not hover, and what is dragged covers the files.
-            if event.pointer_type() == "mouse" && event.buttons() == 0 {
+            let is_pressed = event.buttons() != 0;
+            pointer.update_value(|pointer| pointer.is_pressed = is_pressed);
+            if event.pointer_type() == "mouse" && !is_pressed {
                 let has_ctrl = event.ctrl_key() || event.meta_key();
                 look(event.target(), (event.client_x().into(), event.client_y().into()), has_ctrl);
             }
         }),
         window_event_listener(ev::keydown, move |event| match event.key().as_str() {
-            "Control" | "Meta" if !event.repeat() => {
+            "Control" | "Meta" if !event.repeat() && !pointer.with_value(|pointer| pointer.is_pressed) => {
                 let (target, at) = under_pointer();
                 look(target, at, true);
             }
@@ -115,10 +145,14 @@ pub fn HoverCards() -> impl IntoView {
             }
         }),
         window_event_listener(ev::pointerdown, move |event| {
+            pointer.update_value(|pointer| pointer.is_pressed = true);
             if closest(event.target(), ".hover-card").is_none() {
+                let at = (event.client_x().into(), event.client_y().into());
+                dismissed.set_value(spot_at(app, event.target(), at).map(|spot| spot.what));
                 hide();
             }
         }),
+        window_event_listener(ev::pointerup, move |_| pointer.update_value(|pointer| pointer.is_pressed = false)),
         window_event_listener(ev::blur, move |_| {
             // A book in the card takes the focus when it is clicked.
             if card.get_untracked().is_none_or(|card| !card.contains(document().active_element().as_deref())) {
@@ -127,12 +161,16 @@ pub fn HoverCards() -> impl IntoView {
         }),
     ];
     on_cleanup(move || handles.into_iter().for_each(WindowListenerHandle::remove));
-    move || shown.get().map(|shown| view! { <Portal><Card shown=shown.clone() card /></Portal> })
+    move || shown.get().map(|shown| view! { <Portal><Card shown=shown.clone() card close=hide /></Portal> })
 }
 
 #[component]
-fn Card(shown: Shown, card: NodeRef<html::Div>) -> impl IntoView {
-    let Shown { spot, is_preview } = shown;
+fn Card(shown: Shown, card: NodeRef<html::Div>, #[prop(into)] close: Callback<()>) -> impl IntoView {
+    let Shown { spot: Spot { what, area }, is_preview } = shown;
+    let height = match &what {
+        What::Place(place) => Some(format!("{}px", place.card_height())),
+        _ => None,
+    };
     let place = RwSignal::new(None::<(f64, f64, f64, bool)>);
     // It goes beside the file, on the side with more room, and then up or down into the window.
     Effect::new(move || {
@@ -140,9 +178,9 @@ fn Card(shown: Shown, card: NodeRef<html::Div>) -> impl IntoView {
         let (width, height) = (f64::from(card.offset_width()), f64::from(card.offset_height()));
         let limit = |value: Result<wasm_bindgen::JsValue, _>| value.ok().and_then(|v| v.as_f64()).unwrap_or(f64::MAX);
         let (right, bottom) = (limit(window().inner_width()) - EDGE, limit(window().inner_height()) - EDGE);
-        let is_left = spot.area.right + GAP + width > right && spot.area.left - GAP - width > EDGE;
-        let x = if is_left { spot.area.left - GAP - width } else { spot.area.right + GAP };
-        let middle = f64::midpoint(spot.area.top, spot.area.bottom);
+        let is_left = area.right + GAP + width > right && area.left - GAP - width > EDGE;
+        let x = if is_left { area.left - GAP - width } else { area.right + GAP };
+        let middle = f64::midpoint(area.top, area.bottom);
         let y = (middle - height / 2.0).min(bottom - height).max(EDGE);
         place.set(Some((x.min(right - width).max(EDGE), y, middle - y, is_left)));
     });
@@ -159,11 +197,12 @@ fn Card(shown: Shown, card: NodeRef<html::Div>) -> impl IntoView {
             style:left=left
             style:top=top
             style:--arrow=arrow
+            style:height=height
         >
-            {if is_preview {
-                view! { <Content path=spot.path.clone() /> }.into_any()
-            } else {
-                view! { <p>{file_name(&spot.path).to_owned()}</p> }.into_any()
+            {match what {
+                What::Place(place) => view! { <LinkedPage place close /> }.into_any(),
+                What::Row(path) | What::Link(path) if is_preview => view! { <Content path /> }.into_any(),
+                What::Row(path) | What::Link(path) => view! { <p>{file_name(&path).to_owned()}</p> }.into_any(),
             }}
         </div>
     }
@@ -172,7 +211,10 @@ fn Card(shown: Shown, card: NodeRef<html::Div>) -> impl IntoView {
 /// The file that a row or link below the pointer stands for.
 fn spot_at(app: App, target: Option<EventTarget>, at: (f64, f64)) -> Option<Spot> {
     if let Some(row) = closest(target.clone(), "[data-file]") {
-        return Some(Spot { path: row.get_attribute("data-file")?, area: Area::of(&row), is_row: true });
+        return Some(Spot { what: What::Row(row.get_attribute("data-file")?), area: Area::of(&row) });
+    }
+    if let Some(link) = closest(target.clone(), ".page-link[data-page]") {
+        return Some(Spot { what: What::Place(LinkedPlace::of(app, &link)?), area: Area::of(&link) });
     }
     // Links as the server renders them, then those in an editor.
     let link: HtmlElement = closest(target, "a[data-path], .editor .link")?;
@@ -183,5 +225,9 @@ fn spot_at(app: App, target: Option<EventTarget>, at: (f64, f64)) -> Option<Spot
         });
         editor?.file_behind_link(at)
     });
-    Some(Spot { path: path?, area: Area::of(&link), is_row: false })
+    Some(Spot { what: What::Link(path?), area: Area::of(&link) })
+}
+
+fn is_menu_open() -> bool {
+    document().query_selector(".popup.menu").is_ok_and(|menu| menu.is_some())
 }

@@ -106,5 +106,5 @@ pub async fn delete_mark(State(app): Shared, Path(id): Path<Uuid>, Query(mark): 
 
 /// The same book is the same one in every workspace.
 fn known(project: &Project, path: &str) -> Result<String> {
-    Ok(project.folder.existing(path)?.to_string_lossy().into_owned())
+    Ok(library::path_text(project.folder.existing(path)?))
 }

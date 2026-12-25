@@ -130,11 +130,9 @@ impl Updater {
         if !matches!(found.step, Step::Offered | Step::Failed { .. }) {
             return;
         }
-        let (Install::Fedora(fedora), Some(file)) = (&self.install, self.install.package(&found.release)) else {
-            return;
-        };
+        let (Some(cache), Some(file)) = (self.install.cache(), self.install.package(&found.release)) else { return };
         // Done here and not on the thread, where it could take the folder from a later download.
-        match Download::prepare(file, &fedora.cache) {
+        match Download::prepare(file, cache) {
             Ok(download) => self.begin(found, download),
             Err(error) => found.step = Step::failed(&error, Kept::Nothing),
         }
@@ -281,11 +279,10 @@ impl Updater {
     }
 
     fn put_in_place(&self, package: Package, version: Version) -> Step {
-        let Install::Fedora(fedora) = &self.install else { return Step::Offered };
         if let Err(error) = package.check() {
             return Step::failed(&error, Kept::Nothing);
         }
-        match fedora.install(&package.path(), version) {
+        match self.install.install(&package.path(), version) {
             Ok(()) => Step::Installed,
             Err(error) => Step::failed(&error, Kept::Package(package)),
         }

@@ -30,7 +30,7 @@ const CONTEXTUAL: &[(&str, &str, &str)] = &[
     ("Find Options", "Whole Word", "Ctrl Alt W"),
     ("Find Options", "Regular Expression", "Ctrl Alt R"),
     ("Find Options", "Relaxed Matching", "Ctrl Alt L"),
-    ("New Document", "Switch Between Markdown and PDF", "⇥"),
+    ("New Document", "Switch Between Markdown, PDF, and Code", "⇥"),
     ("EPUB Reading", "Previous or Next Chapter", "← / →"),
     ("EPUB Reading", "Scroll the Chapter", "↑ / ↓"),
     ("PDF Reading", "Previous or Next Page", "← / →"),
@@ -43,6 +43,12 @@ const CONTEXTUAL: &[(&str, &str, &str)] = &[
     ("Markdown", "Link to Another Document", "[ ["),
     ("Markdown", "Insert a Block or a Formula", "/"),
     ("Markdown", "Next or Previous Box of a Formula", "⇥ / ⇧ ⇥"),
+    ("Code", "Indent the Selected Lines, or the Other Way", "⇥ / ⇧ ⇥"),
+    ("Code", "Make Lines a Comment, or Code Again", "Ctrl /"),
+    ("Code", "Duplicate the Line or the Selection", "Ctrl D"),
+    ("Code", "Move Lines Up or Down", "Alt ↑ / Alt ↓"),
+    ("Code", "Go to a Line, While Nothing Is Searched", "Ctrl G"),
+    ("Code", "Start of the Code, Then of the Line", "Home"),
 ];
 
 /// What Vim's keys do, while they are wanted.

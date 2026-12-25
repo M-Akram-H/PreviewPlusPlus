@@ -53,7 +53,11 @@ pub enum Request {
     ShowTitle(Uuid, String),
     /// Somebody used the title bar, which is a part of the page.
     Frame(Uuid, FrameWish),
+    #[cfg(target_os = "linux")]
     Shown(Uuid, Shown),
+    /// Another window has the keyboard, or this one has it back.
+    #[cfg(windows)]
+    Behind(Uuid, bool),
     /// The printer has all it needs from the page.
     Printed(Uuid),
     /// Files are being dragged over the window.
@@ -61,12 +65,14 @@ pub enum Request {
     /// Puts files on the clipboard, which belongs to the thread of the windows.
     CopyFiles(Vec<PathBuf>),
     CopiedFiles(Sender<Vec<PathBuf>>),
+    /// On Windows, what is shown about files belongs to the thread of the windows as well.
+    #[cfg(windows)]
+    ShowInfo(Vec<PathBuf>),
     /// Closes the app and starts the updated one, with the same windows.
     Restart,
 }
 
 /// Ties the windows to their menu entry, `packaging/fedora/com.previewplusplus.app.desktop`, and so to its icon.
-/// The macOS app uses the same id.
 #[cfg(target_os = "linux")]
 const DESKTOP_ID: &str = "com.previewplusplus.app";
 /// How long a page gets to send what was typed last.
@@ -79,7 +85,9 @@ pub fn run(data: PathBuf, wishes: Vec<Wish>, updated_from: Option<String>) -> an
     let events = event_loop();
     let host = Arc::new(Desktop { windows: events.create_proxy() });
     let cache = dirs::cache_dir().unwrap_or_else(|| data.clone()).join(APP_ID);
-    let updater = Updater::new(&data, Install::here(cache));
+    let install = Install::here(cache);
+    let program = install.program().map(PathBuf::from);
+    let updater = Updater::new(&data, install);
     let backend = Backend::start(data.clone(), host, updater, |app| {
         app.fulfil(wishes);
         if let Some(from) = &updated_from {
@@ -96,15 +104,23 @@ pub fn run(data: PathBuf, wishes: Vec<Wish>, updated_from: Option<String>) -> an
         leaving: Vec::new(),
         restart: None,
         has_begun: false,
+        program,
         data,
     };
     events.run(move |event, target, flow| {
         match event {
             Event::UserEvent(request) => shell.answer(request, target),
             Event::WindowEvent { event: WindowEvent::CloseRequested, window_id, .. } => shell.ask_to_close(window_id),
+            #[cfg(target_os = "linux")]
             Event::WindowEvent { event: WindowEvent::Focused(is_focused), window_id, .. } => {
                 if let Some(view) = shell.views.iter_mut().find(|view| view.window.id() == window_id) {
                     view.show(Shown { is_behind: !is_focused, ..view.shown });
+                }
+            }
+            #[cfg(windows)]
+            Event::WindowEvent { event: WindowEvent::Resized(_), window_id, .. } => {
+                if let Some(view) = shell.views.iter_mut().find(|view| view.window.id() == window_id) {
+                    view.show(frame::look(&view.window, view.shown));
                 }
             }
             _ => {}
@@ -122,6 +138,8 @@ fn event_loop() -> EventLoop<Request> {
 
 struct Shell {
     data: PathBuf,
+    /// What an update replaces.
+    program: Option<PathBuf>,
     memory: Memory,
     /// The windows share what the browser engine keeps.
     context: WebContext,
@@ -166,7 +184,14 @@ impl Shell {
                 }
             }
             Request::Carried(id, paths) => self.view(id).into_iter().for_each(|view| view.carry(&paths)),
+            #[cfg(target_os = "linux")]
             Request::Shown(id, shown) => self.view(id).into_iter().for_each(|view| view.show(shown)),
+            #[cfg(windows)]
+            Request::Behind(id, is_behind) => {
+                self.view(id).into_iter().for_each(|view| view.show(Shown { is_behind, ..view.shown }))
+            }
+            #[cfg(windows)]
+            Request::ShowInfo(paths) => files::show_info(&paths),
             Request::CopyFiles(paths) => files::copy(&paths),
             Request::CopiedFiles(answer) => files::ask_for_copied(answer),
             Request::Answer(id, false) => self.view(id).into_iter().for_each(|view| view.asked = None),
@@ -271,8 +296,8 @@ impl Shell {
         if let Some(backend) = self.backend.take() {
             backend.stop();
         }
-        if let Some(places) = self.restart.take() {
-            restart::start_successor(&self.data, &places);
+        if let (Some(places), Some(program)) = (self.restart.take(), &self.program) {
+            restart::start_successor(program, &self.data, &places);
         }
         ControlFlow::Exit
     }

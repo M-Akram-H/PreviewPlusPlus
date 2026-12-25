@@ -28,11 +28,15 @@ impl App {
         }
         let title = match operation {
             FileOperation::CreatePdf { .. } => "Choose a folder to save your new PDF",
+            FileOperation::CreateFile { .. } => "Choose a folder to save your new file",
             _ => "Choose a folder to save your new Markdown note",
         };
         self.choose_folder(title, move |folder| {
             let mut operation = operation.clone();
-            if let FileOperation::CreateNote { parent, .. } | FileOperation::CreatePdf { parent, .. } = &mut operation {
+            if let FileOperation::CreateNote { parent, .. }
+            | FileOperation::CreatePdf { parent, .. }
+            | FileOperation::CreateFile { parent, .. } = &mut operation
+            {
                 *parent = folder;
             }
             self.create_in_folder(operation);

@@ -20,7 +20,12 @@ pub fn SearchKinds() -> impl IntoView {
         });
     };
     let row = move |kind: DocumentKind| {
-        let endings = kind.extensions().iter().map(|ending| format!(".{ending}")).collect::<Vec<_>>().join(", ");
+        let endings = match kind {
+            DocumentKind::Code => {
+                "Programs, scripts, settings, and data, such as .py, .js, .cpp, .sh, .html, and .csv".to_owned()
+            }
+            kind => kind.extensions().iter().map(|ending| format!(".{ending}")).collect::<Vec<_>>().join(", "),
+        };
         view! {
             <label class="form-row kind">
                 <Icon glyph=Glyph::for_kind(kind) />
@@ -57,7 +62,7 @@ pub fn SearchKinds() -> impl IntoView {
             </div>
         </section>
         <div class="form-buttons">
-            <button type="button" disabled=is_default on:click=reset>"Reset to Defaults (PDF, Markdown, EPUB)"</button>
+            <button type="button" disabled=is_default on:click=reset>"Reset to Defaults (PDF, Markdown, Code, EPUB)"</button>
         </div>
     }
 }

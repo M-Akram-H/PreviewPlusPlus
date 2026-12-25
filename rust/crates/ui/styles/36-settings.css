@@ -283,6 +283,12 @@ button.dangerous {
   font-weight: 600;
 }
 
+.about .about-port {
+  margin-top: 0;
+  color: var(--label);
+  font-weight: 500;
+}
+
 .about-version {
   padding: 3px 10px;
   border-radius: 999px;

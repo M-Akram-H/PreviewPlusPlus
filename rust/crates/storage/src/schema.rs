@@ -71,6 +71,9 @@ const MIGRATIONS: &[&str] = &[
         name TEXT NOT NULL,
         png TEXT NOT NULL
      );",
+    // The search looks for code as well, unless someone switches that off from now on.
+    "UPDATE settings SET state = json_insert(state, '$.search_kinds[#]', 'code')
+     WHERE json_valid(state) AND json_array_length(state, '$.search_kinds') > 0;",
 ];
 
 pub fn migrate(connection: &mut Connection) -> Result<()> {
@@ -110,6 +113,21 @@ mod tests {
         let known: (String, Option<String>) =
             connection.query_row("SELECT name, parent FROM workspaces", [], read).unwrap();
         assert_eq!(known, ("A".to_owned(), None));
+    }
+
+    #[test]
+    fn code_is_searched_after_an_update() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..5] {
+            connection.execute_batch(sql).unwrap();
+        }
+        connection.pragma_update(None, "user_version", 5).unwrap();
+        connection
+            .execute("INSERT INTO settings (id, state) VALUES (1, ?1)", [r#"{"search_kinds":["pdf"],"theme":"dark"}"#])
+            .unwrap();
+        migrate(&mut connection).unwrap();
+        let state: String = connection.query_row("SELECT state FROM settings", [], |row| row.get(0)).unwrap();
+        assert_eq!(state, r#"{"search_kinds":["pdf","code"],"theme":"dark"}"#);
     }
 
     #[test]

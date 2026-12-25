@@ -1,6 +1,6 @@
 //! Notices when files change, whoever changed them.
 
-use crate::{Folder, Result};
+use crate::{Folder, Result, path_text};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
 use std::{
     collections::BTreeSet,
@@ -34,7 +34,7 @@ impl Watcher {
         let folders: BTreeSet<PathBuf> = files.iter().filter_map(|file| Some(file.parent()?.to_owned())).collect();
         let roots = folders.into_iter().filter(|folder| folder.is_dir());
         let roots: Vec<_> = roots.map(|folder| (folder, RecursiveMode::NonRecursive)).collect();
-        let name = move |path: &PathBuf| files.contains(path).then(|| path.to_string_lossy().into_owned());
+        let name = move |path: &PathBuf| files.contains(path).then(|| path_text(path));
         Self::watch(roots, name, changed)
     }
 
@@ -95,8 +95,8 @@ mod tests {
     #[test]
     fn single_files_are_watched_without_their_neighbours() {
         let temp = tempfile::tempdir().unwrap();
-        let base = temp.path().canonicalize().unwrap();
-        let path = |name: &str| base.join(name).to_string_lossy().into_owned();
+        let base = crate::real_path(temp.path()).unwrap();
+        let path = |name: &str| path_text(base.join(name));
         let (sender, receiver) = mpsc::channel();
         let _watcher = Watcher::files(&[path("a.md")], move |paths| sender.send(paths).unwrap()).unwrap();
         std::fs::write(path("b.md"), "x").unwrap();

@@ -8,15 +8,18 @@
 //! * `rich` is what is different about rich text, `json` about JSON.
 //! * `vim` turns keys into commands, if that is wanted.
 //! * `completion` is the list next to the cursor, `math` helps with formulas.
+//! * `code` is what is different about programs, `envelope` about files from Windows.
 //! * `finding` and `formatting` are what the find bar and the menus do.
 //! * `editing`, `format`, `typing`, `pairs`, `offsets` and `words` are plain text logic, with tests.
 
 mod armed;
+mod code;
 mod completion;
 mod document;
 mod editing;
 mod editor;
 mod embeds;
+mod envelope;
 mod finding;
 mod format;
 mod formatting;

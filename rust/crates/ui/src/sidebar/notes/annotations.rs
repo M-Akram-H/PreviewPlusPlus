@@ -15,6 +15,7 @@ use model::{
 
 /// Something on a page that has a card in the list.
 #[derive(Clone, PartialEq)]
+#[expect(clippy::large_enum_variant, reason = "almost all of them are annotations")]
 pub enum Entry {
     Annotation(Annotation),
     /// From the file itself, such as the entries of a table of contents.

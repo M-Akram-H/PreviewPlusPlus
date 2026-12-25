@@ -33,7 +33,8 @@ pub fn Content(path: String) -> impl IntoView {
         Some(DocumentKind::Epub) => view! { <Beginning project path /> }.into_any(),
         Some(DocumentKind::Markdown) => view! { <Note project path /> }.into_any(),
         Some(DocumentKind::Rtf) => view! { <RichText project path /> }.into_any(),
-        Some(DocumentKind::Text | DocumentKind::Json) => view! { <Text project path /> }.into_any(),
+        Some(DocumentKind::Text) => view! { <Text project path /> }.into_any(),
+        Some(DocumentKind::Json | DocumentKind::Code) => view! { <Code project path /> }.into_any(),
         _ => view! { <Unknown path /> }.into_any(),
     }
 }
@@ -101,6 +102,20 @@ fn Note(project: Project, path: String) -> impl IntoView {
 fn Text(project: Project, path: String) -> impl IntoView {
     let text = load(async move { Some(cut(project.text(&path).await.ok()?.text, MOST_LETTERS)) });
     view! { <pre class="hover-text">{text}</pre> }
+}
+
+/// Text with its colours.
+#[component]
+fn Code(project: Project, path: String) -> impl IntoView {
+    let name = path.clone();
+    let text = load(async move { Some(cut(project.text(&path).await.ok()?.text, MOST_LETTERS)) });
+    let html = move || {
+        text.with(|text| {
+            let text = text.as_deref()?;
+            Some(highlight::to_html(text, &highlight::code::spans_in(highlight::languages::of_text(&name, text), text)))
+        })
+    };
+    view! { <pre class="hover-text" inner_html=move || html().unwrap_or_default()></pre> }
 }
 
 #[component]

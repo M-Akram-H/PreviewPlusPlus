@@ -37,7 +37,7 @@ impl FloatingWindows {
 }
 
 /// The program that is running. Its file may have been replaced by an update in the meantime, but
-/// this app needs a window of its own version.
+/// this app needs a window of its own version. Windows only knows where the file was.
 fn program() -> io::Result<PathBuf> {
     if cfg!(target_os = "linux") { Ok("/proc/self/exe".into()) } else { std::env::current_exe() }
 }

@@ -30,7 +30,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.3.3"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.92"
 license = "GPL-3.0-or-later"
@@ -91,6 +91,9 @@ sha2 = "0.11"
 tempfile = "3"
 trash = "5"
 unicode-normalization = "0.1"
+
+# What Windows brings along. The same version as in tao and wry.
+windows = "0.62"
 
 # Server
 axum = "0.8"

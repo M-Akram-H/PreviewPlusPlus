@@ -6,6 +6,15 @@ use std::collections::HashMap;
 /// How deep a tree of names may nest before it is taken for a loop.
 const MAX_DEPTH: usize = 32;
 
+/// A place in the document, in the page's own coordinates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Destination {
+    pub page: usize,
+    /// A link can leave these open.
+    pub left: Option<f64>,
+    pub top: Option<f64>,
+}
+
 pub struct Destinations<'a> {
     document: &'a Document,
     page_numbers: HashMap<ObjectId, usize>,
@@ -17,25 +26,37 @@ impl<'a> Destinations<'a> {
         Self { document, page_numbers }
     }
 
-    /// `entry` names its page directly, by a named destination, or through a "go to" action.
-    pub fn page_for(&self, entry: &Dictionary) -> Option<usize> {
-        let destination = entry.get_deref(b"Dest", self.document).ok().or_else(|| {
-            let action = entry.get_deref(b"A", self.document).ok()?.as_dict().ok()?;
-            action.get_deref(b"D", self.document).ok()
-        })?;
+    /// `entry` names its page directly, by a named destination, or through a "go to" action. Other
+    /// actions open websites and files, or run something.
+    pub fn of(&self, entry: &Dictionary) -> Option<Destination> {
+        let action = entry.get_deref(b"A", self.document).ok().and_then(|action| action.as_dict().ok());
+        if action.is_some_and(|action| action.get(b"S").and_then(Object::as_name).is_ok_and(|kind| kind != b"GoTo")) {
+            return None;
+        }
+        let destination =
+            entry.get_deref(b"Dest", self.document).ok().or_else(|| action?.get_deref(b"D", self.document).ok())?;
         match destination {
             Object::String(name, _) | Object::Name(name) => self.explicit(self.named(name)?),
             explicit => self.explicit(explicit),
         }
     }
 
-    fn explicit(&self, destination: &Object) -> Option<usize> {
+    fn explicit(&self, destination: &Object) -> Option<Destination> {
         let parts = match destination {
             Object::Dictionary(dict) => dict.get_deref(b"D", self.document).ok()?,
             other => other,
         };
-        let page = parts.as_array().ok()?.first()?.as_reference().ok()?;
-        self.page_numbers.get(&page).copied()
+        let parts = parts.as_array().ok()?;
+        let page = *self.page_numbers.get(&parts.first()?.as_reference().ok()?)?;
+        let number = |at: usize| Some(self.document.dereference(parts.get(at)?).ok()?.1.as_float().ok()?.into());
+        let (left, top) = match parts.get(1).and_then(|kind| kind.as_name().ok()) {
+            Some(b"XYZ") => (number(2), number(3)),
+            Some(b"FitH" | b"FitBH") => (None, number(2)),
+            Some(b"FitV" | b"FitBV") => (number(2), None),
+            Some(b"FitR") => (number(2), number(5)),
+            _ => (None, None),
+        };
+        Some(Destination { page, left, top })
     }
 
     fn named(&self, name: &[u8]) -> Option<&'a Object> {

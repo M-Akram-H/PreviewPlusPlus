@@ -5,6 +5,7 @@ use std::path::Path;
 pub fn run(folder: &Path) -> anyhow::Result<()> {
     let folder = Folder::open(folder)?;
     let files = library::file_paths(&folder)?;
-    let listed = files.iter().map(|(path, kind)| json!({ "path": folder.root().join(path), "kind": kind }));
+    let listed =
+        files.iter().map(|(path, kind)| json!({ "path": library::path_text(folder.root().join(path)), "kind": kind }));
     super::print(&listed.collect())
 }

@@ -1,6 +1,6 @@
 //! The boundary of a workspace.
 
-use crate::{LibraryError, Result};
+use crate::{LibraryError, Result, path_text, real_path};
 use std::{
     path::{Component, Path, PathBuf},
     sync::Arc,
@@ -20,7 +20,7 @@ pub struct Folder {
 
 impl Folder {
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
-        let root = root.as_ref().canonicalize()?;
+        let root = real_path(root)?;
         if root.is_dir() { Ok(Self { root, others: Arc::default() }) } else { Err(LibraryError::NotFound) }
     }
 
@@ -34,7 +34,7 @@ impl Folder {
     pub fn with_files<'a>(self, files: impl IntoIterator<Item = &'a str>) -> Self {
         let mut others: Vec<PathBuf> = files
             .into_iter()
-            .filter_map(|file| Path::new(file).canonicalize().ok()?.parent().map(Path::to_owned))
+            .filter_map(|file| real_path(file).ok()?.parent().map(Path::to_owned))
             .chain(self.others.iter().cloned())
             .filter(|folder| self.root.as_os_str().is_empty() || !folder.starts_with(&self.root))
             .collect();
@@ -97,7 +97,7 @@ impl Folder {
     /// The path the app uses for a real file, or `None` when it lies elsewhere.
     pub fn relative(&self, path: &Path) -> Option<String> {
         let Some(relative) = path.strip_prefix(&self.root).ok().filter(|_| self.has_root()) else {
-            return self.contains(path).then(|| path.to_str().map(str::to_owned))?;
+            return path.to_str().filter(|_| self.contains(path)).map(path_text);
         };
         let parts: Option<Vec<&str>> = relative.components().map(|part| part.as_os_str().to_str()).collect();
         Some(parts?.join("/"))
@@ -111,7 +111,7 @@ fn resolve_symlinks(path: &Path) -> Result<PathBuf> {
     loop {
         // Unlike `exists`, this also sees a symlink whose target is missing.
         if existing.symlink_metadata().is_ok() {
-            let mut resolved = existing.canonicalize()?;
+            let mut resolved = real_path(existing)?;
             resolved.extend(missing.iter().rev());
             return Ok(resolved);
         }
@@ -160,12 +160,12 @@ mod tests {
     #[test]
     fn files_from_elsewhere_have_absolute_paths() {
         let temp = tempfile::tempdir().unwrap();
-        let base = temp.path().canonicalize().unwrap();
+        let base = real_path(temp.path()).unwrap();
         for folder in ["course", "papers", "private"] {
             std::fs::create_dir(base.join(folder)).unwrap();
             std::fs::write(base.join(folder).join("a.md"), "").unwrap();
         }
-        let path = |name: &str| base.join(name).to_str().unwrap().to_owned();
+        let path = |name: &str| path_text(base.join(name));
         let course = Folder::open(base.join("course")).unwrap().with_files([path("papers/a.md").as_str()]);
         assert_eq!(course.existing(&path("papers/a.md")).unwrap(), base.join("papers/a.md"));
         assert_eq!(course.relative(&base.join("papers/a.md")), Some(path("papers/a.md")));

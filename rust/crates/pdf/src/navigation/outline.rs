@@ -34,8 +34,8 @@ impl<'a> Reader<'a> {
                 return;
             }
             let Ok(entry) = self.document.get_dictionary(id) else { return };
-            if let (Some(title), Some(page)) = (self.title(entry), self.destinations.page_for(entry)) {
-                self.items.push(OutlineItem { title, page, level });
+            if let (Some(title), Some(page)) = (self.title(entry), self.destinations.of(entry)) {
+                self.items.push(OutlineItem { title, page: page.page, level });
             }
             self.children_of(entry, level + 1);
             next = entry.get(b"Next").and_then(Object::as_reference).ok();

@@ -1,7 +1,7 @@
 //! One view of a book.
 
 use super::{marks::History, script::OpenPage};
-use crate::{api::Project, browser::Debounce, find::Find, pdf::Tool, state::App};
+use crate::{api::Project, browser::Debounce, find::Find, pdf::Tool, state::App, widgets::PopupAt};
 use leptos::{html, prelude::*, task::spawn_local};
 use model::{
     book::{Book, BookLook, BookMark, BookMatch, BookState, Theme},
@@ -59,6 +59,8 @@ pub struct BookDocument {
     pub tool: RwSignal<Option<Tool>>,
     /// The mark that is open in the card.
     pub editing: RwSignal<Option<Uuid>>,
+    /// What a right click on selected words offers.
+    pub(super) menu: PopupAt,
 }
 
 impl BookDocument {
@@ -86,6 +88,7 @@ impl BookDocument {
             history: RwSignal::new(History::default()),
             tool: RwSignal::new(None),
             editing: RwSignal::new(None),
+            menu: PopupAt::new(None),
         };
         spawn_local(async move {
             let path = path.get_untracked();

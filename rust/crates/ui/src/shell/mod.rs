@@ -32,7 +32,7 @@ use crate::{
     tour::TourCard,
 };
 use floating::FloatingWindow;
-use frame::{FullScreenBar, use_handle};
+use frame::{FullScreenBar, UpperEdge, use_handle};
 use islands::{LeftIsland, RightIsland};
 use leptos::{html, prelude::*};
 use model::{app::APP_NAME, terminal::TerminalPlacement, workspace::WorkspaceColor};
@@ -53,8 +53,7 @@ pub fn Root() -> impl IntoView {
         if let Some(root) = document().document_element() {
             let _ = root.set_attribute("data-theme", if app.is_dark.get() { "dark" } else { "light" });
             let _ = root.set_attribute("style", &format!("--workspace: {}", color()));
-            // Corners like those of other windows, unless the window reaches the edges of the screen.
-            let _ = root.toggle_attribute_with_force("data-rounded", app.draws_frame() && !app.is_at_edge());
+            let _ = root.toggle_attribute_with_force("data-rounded", app.has_round_corners());
         }
     });
     Effect::new(move || {
@@ -66,7 +65,7 @@ pub fn Root() -> impl IntoView {
             Screen::Starting => view! { <div class="starting" aria-busy="true"></div> }.into_any(),
             Screen::SignIn => view! { <SignIn /> }.into_any(),
             Screen::Ready if app.is_floating() => view! { <FloatingWindow /> }.into_any(),
-            Screen::Ready => view! { <Window /> }.into_any(),
+            Screen::Ready => view! { <Window /><UpperEdge /> }.into_any(),
         }}
         <Notices />
         <Show when=move || !app.is_floating()>

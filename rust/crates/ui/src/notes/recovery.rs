@@ -90,7 +90,8 @@ impl NoteDocument {
 
 /// A note stays a note, whatever was typed as its name.
 fn with_kind(name: String, kind: DocumentKind, old_name: &str) -> String {
-    if DocumentKind::detect(&name) == Some(kind) {
+    let is_code = || kind == DocumentKind::Code && name.contains('.') && DocumentKind::opens_as(&name) == Some(kind);
+    if DocumentKind::detect(&name) == Some(kind) || is_code() {
         return name;
     }
     match old_name.rsplit_once('.') {
@@ -109,5 +110,7 @@ mod tests {
         assert_eq!(named("New"), "New.md");
         assert_eq!(named("New.markdown"), "New.markdown");
         assert_eq!(named("Version 2.5"), "Version 2.5.md");
+        let code = |name: &str| with_kind(name.into(), DocumentKind::Code, "old.py");
+        assert_eq!([code("new"), code("new.sh"), code("new.xyz")], ["new.py", "new.sh", "new.xyz"]);
     }
 }

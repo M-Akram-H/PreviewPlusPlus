@@ -1,4 +1,4 @@
-//! "New Document": a note or a PDF (Swift: NewDocumentPanel in Sheets.swift).
+//! "New Document": a note, a PDF or any other file that is text (Swift: NewDocumentPanel in Sheets.swift).
 
 use crate::{
     state::use_app,
@@ -6,9 +6,48 @@ use crate::{
 };
 use leptos::{ev, html, prelude::*};
 use model::{
+    document::DocumentKind,
     file::{FileOperation, file_name},
     pdf::PageStyle,
 };
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum New {
+    Note,
+    Pdf,
+    /// Its name says what it is.
+    Code,
+}
+
+impl New {
+    fn next(self) -> Self {
+        match self {
+            Self::Note => Self::Pdf,
+            Self::Pdf => Self::Code,
+            Self::Code => Self::Note,
+        }
+    }
+
+    fn example(self) -> &'static str {
+        match self {
+            Self::Note => "Note name (e.g., Lecture 5)",
+            Self::Pdf => "PDF name (e.g., Scratchpad)",
+            Self::Code => "File name with its ending (e.g., main.py)",
+        }
+    }
+
+    fn untitled(self) -> &'static str {
+        if self == Self::Code { "Untitled.txt" } else { "Untitled" }
+    }
+}
+
+/// "Create Python File", as soon as the name says so.
+fn language_label(name: &str) -> String {
+    match highlight::languages::of_file(name.trim()) {
+        Some(language) => format!("Create {} File", language.label),
+        None => "Create File".to_owned(),
+    }
+}
 
 #[component]
 pub fn NewDocument(
@@ -16,7 +55,8 @@ pub fn NewDocument(
     pdf_in: Option<(String, String)>,
 ) -> impl IntoView {
     let app = use_app();
-    let is_pdf = RwSignal::new(pdf_in.is_some());
+    let kind = RwSignal::new(if pdf_in.is_some() { New::Pdf } else { New::Note });
+    let is_pdf = move || kind.get() == New::Pdf;
     let (elsewhere, given) = pdf_in.unzip();
     let style = RwSignal::new(PageStyle::Ruled);
     let name = RwSignal::new(given.unwrap_or_default());
@@ -27,37 +67,38 @@ pub fn NewDocument(
         event.prevent_default();
         app.close_overlay();
         let name = name.with_untracked(|name| name.trim().to_owned());
-        let name = if name.is_empty() { "Untitled".to_owned() } else { name };
+        let name = if name.is_empty() { kind.get_untracked().untitled().to_owned() } else { name };
         let parent = elsewhere.clone().unwrap_or_else(|| app.note_folder());
-        let operation = if is_pdf.get_untracked() {
-            FileOperation::CreatePdf { parent, name, style: style.get_untracked() }
-        } else {
-            FileOperation::CreateNote { parent, name }
+        let operation = match kind.get_untracked() {
+            New::Note => FileOperation::CreateNote { parent, name },
+            New::Pdf => FileOperation::CreatePdf { parent, name, style: style.get_untracked() },
+            New::Code if DocumentKind::is_whole_name(&name) => FileOperation::CreateFile { parent, name },
+            New::Code => FileOperation::CreateFile { parent, name: format!("{name}.txt") },
         };
         if elsewhere.is_some() { app.create_in_folder(operation) } else { app.create_document(operation) }
     };
-    let choose = move |pdf: bool| {
-        is_pdf.set(pdf);
+    let choose = move |new: New| {
+        kind.set(new);
         if let Some(field) = field.get_untracked() {
             let _ = field.focus();
         }
     };
-    // Tab switches between the two. It has nothing else to do in a panel with one field.
+    // Tab switches to the next one. It has nothing else to do in a panel with one field.
     let on_key = move |event: ev::KeyboardEvent| {
         if event.key() == "Tab" && !event.shift_key() {
             event.prevent_default();
             event.stop_propagation();
-            choose(!is_pdf.get_untracked());
+            choose(kind.get_untracked().next());
         }
     };
-    let card = move |pdf: bool, extension: &'static str, title: &'static str, glyph: Glyph| {
+    let card = move |new: New, extension: &'static str, title: &'static str, glyph: Glyph| {
         view! {
             <button
                 type="button"
                 class="type-card"
-                class:active=move || is_pdf.get() == pdf
-                aria-pressed=move || (is_pdf.get() == pdf).to_string()
-                on:click=move |_| choose(pdf)
+                class:active=move || kind.get() == new
+                aria-pressed=move || (kind.get() == new).to_string()
+                on:click=move |_| choose(new)
             >
                 <Icon glyph=glyph />
                 <strong>{extension}</strong>
@@ -73,10 +114,11 @@ pub fn NewDocument(
                     {folder.map(|folder| view! { <span><Icon glyph=Glyph::Folder />{folder}</span> })}
                 </header>
                 <div class="type-cards">
-                    {card(false, ".md", "Markdown Note", Glyph::Document)}
-                    {card(true, ".pdf", "PDF Document", Glyph::RichDocument)}
+                    {card(New::Note, ".md", "Markdown Note", Glyph::Document)}
+                    {card(New::Pdf, ".pdf", "PDF Document", Glyph::RichDocument)}
+                    {card(New::Code, ".py  .js  …", "Code or Text", Glyph::FileCode)}
                 </div>
-                <Show when=move || is_pdf.get()>
+                <Show when=is_pdf>
                     <div class="segmented" role="group" aria-label="Page Style">
                         {PageStyle::ALL.map(|option| view! {
                             <button type="button" class:active=move || style.get() == option on:click=move |_| style.set(option)>
@@ -92,7 +134,7 @@ pub fn NewDocument(
                     aria-label="Name"
                     autocomplete="off"
                     autofocus
-                    placeholder=move || if is_pdf.get() { "PDF name (e.g., Scratchpad)" } else { "Note name (e.g., Lecture 5)" }
+                    placeholder=move || kind.get().example()
                     prop:value=name
                     node_ref=field
                     on:input=move |event| name.set(event_target_value(&event))
@@ -101,7 +143,11 @@ pub fn NewDocument(
                 <div class="dialog-buttons">
                     <button type="button" on:click=move |_| app.close_overlay()>"Cancel"</button>
                     <button type="submit" class="primary">
-                        {move || if is_pdf.get() { "Create .pdf" } else { "Create .md" }}
+                        {move || match kind.get() {
+                            New::Note => "Create .md".to_owned(),
+                            New::Pdf => "Create .pdf".to_owned(),
+                            New::Code => name.with(|name| language_label(name)),
+                        }}
                     </button>
                 </div>
             </form>

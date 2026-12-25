@@ -8,7 +8,15 @@ use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
 /// A page that stays within `origin`.
 pub fn builder<'a>(context: &'a mut WebContext, origin: &str, address: &str) -> WebViewBuilder<'a> {
     let origin = format!("{origin}/");
-    WebViewBuilder::new_with_web_context(context)
+    let builder = WebViewBuilder::new_with_web_context(context);
+    #[cfg(windows)]
+    let builder = {
+        use wry::WebViewBuilderExtWindows;
+        // F5 and Ctrl+P mean something to the app, not to the browser engine. It must not offer what was
+        // typed before either.
+        builder.with_browser_accelerator_keys(false).with_general_autofill_enabled(false)
+    };
+    builder
         .with_url(address)
         .with_clipboard(true)
         .with_devtools(cfg!(debug_assertions))
@@ -29,8 +37,19 @@ pub fn put(builder: WebViewBuilder<'_>, window: &Window) -> anyhow::Result<WebVi
         let container = window.default_vbox().ok_or_else(|| anyhow::anyhow!("The window has no room for the page"))?;
         Ok(builder.build_gtk(container)?)
     }
-    #[cfg(not(target_os = "linux"))]
-    Ok(builder.build(window)?)
+    #[cfg(windows)]
+    {
+        use anyhow::Context;
+        builder
+            .build(window)
+            .context("The app needs “Microsoft Edge WebView2 Runtime”, which Microsoft offers for free")
+    }
+}
+
+/// The colour of a window whose page is not there yet.
+#[cfg(windows)]
+pub fn colour_before(window: &Window) -> (u8, u8, u8, u8) {
+    if window.theme() == tao::window::Theme::Dark { (30, 30, 30, 255) } else { (246, 246, 246, 255) }
 }
 
 /// Asks as a browser does when a tab is being closed. Only a clear no keeps the window.
@@ -62,8 +81,73 @@ pub fn watch_drags(page: &WebView, carried: impl Fn(Vec<PathBuf>) + 'static) {
     });
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn watch_drags(_: &WebView, _: impl Fn(Vec<PathBuf>) + 'static) {}
+/// Hears where the files lie that were dropped on the page. The page hands them over, see
+/// `ui/src/browser/frame.rs`, because it only knows their names.
+#[cfg(windows)]
+pub fn watch_drags(page: &WebView, carried: impl Fn(Vec<PathBuf>) + 'static) {
+    use webview2_com::{Microsoft::Web::WebView2::Win32::ICoreWebView2WebMessageReceivedEventArgs2, *};
+    use windows::core::Interface;
+    use wry::WebViewExtWindows;
+    let heard = WebMessageReceivedEventHandler::create(Box::new(move |_, message| {
+        // Older versions of the browser engine, and messages without files.
+        let Some(Ok(message)) = message.map(|message| message.cast::<ICoreWebView2WebMessageReceivedEventArgs2>())
+        else {
+            return Ok(());
+        };
+        let paths = paths_in(&message).unwrap_or_default();
+        if !paths.is_empty() {
+            carried(paths);
+        }
+        Ok(())
+    }));
+    // SAFETY: the page keeps the handler for as long as it lives.
+    if let Err(error) = unsafe { page.webview().add_WebMessageReceived(&heard, &mut 0) } {
+        tracing::warn!("Dropped files will be copied: {error}");
+    }
+}
+
+#[cfg(windows)]
+fn paths_in(
+    message: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2WebMessageReceivedEventArgs2,
+) -> windows::core::Result<Vec<PathBuf>> {
+    use webview2_com::{Microsoft::Web::WebView2::Win32::ICoreWebView2File, take_pwstr};
+    use windows::core::{Interface, PWSTR};
+    // SAFETY: each call writes to a variable of this function, and `take_pwstr` gives the text back.
+    unsafe {
+        let objects = message.AdditionalObjects()?;
+        let mut count = 0;
+        objects.Count(&mut count)?;
+        let path = |index| {
+            let file: ICoreWebView2File = objects.GetValueAtIndex(index)?.cast()?;
+            let mut path = PWSTR::null();
+            file.Path(&mut path)?;
+            Ok(PathBuf::from(library::path_text(take_pwstr(path))))
+        };
+        (0..count).map(path).collect()
+    }
+}
+
+/// Hears when the page gets or loses the keyboard. The window itself never has it.
+#[cfg(windows)]
+pub fn watch_keyboard(page: &WebView, is_behind: impl Fn(bool) + Clone + 'static) {
+    use webview2_com::FocusChangedEventHandler;
+    use wry::WebViewExtWindows;
+    let handler = |is_lost| {
+        let is_behind = is_behind.clone();
+        FocusChangedEventHandler::create(Box::new(move |_, _| {
+            is_behind(is_lost);
+            Ok(())
+        }))
+    };
+    let controller = page.controller();
+    // SAFETY: the page keeps the handlers for as long as it lives.
+    let watched = unsafe {
+        controller.add_GotFocus(&handler(false), &mut 0).and_then(|()| controller.add_LostFocus(&handler(true), &mut 0))
+    };
+    if let Err(error) = watched {
+        tracing::warn!("The buttons of the window will not fade: {error}");
+    }
+}
 
 /// Tells the page that the button of the mouse is up again. The system keeps the pointer to itself while
 /// it moves a window, so the page would hold on to the button and overlook the next press.
@@ -90,7 +174,8 @@ pub fn let_go(page: &WebView) {
     view.event(&event);
 }
 
-#[cfg(not(target_os = "linux"))]
+/// The browser engine of Windows notices by itself.
+#[cfg(windows)]
 pub fn let_go(_: &WebView) {}
 
 /// Only websites and mail. A document must not be able to start programs through other schemes.

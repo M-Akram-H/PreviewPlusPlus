@@ -180,7 +180,7 @@ impl App {
 
     /// The tabs follow a file that someone has renamed or moved.
     async fn file_moved(self, from: &str, to: &str) {
-        self.refresh_workspaces().await;
+        futures_util::join!(self.refresh_workspaces(), self.refresh_recents());
         if let Some(place) = untrack(|| self.current_workspace()) {
             let (from, to) = (place.local(from), place.local(to));
             let mut session = self.session.get_untracked();

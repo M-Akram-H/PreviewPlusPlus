@@ -3,7 +3,8 @@
 use crate::{REPOSITORY, Result, UpdateError, Version};
 use serde::Deserialize;
 
-/// The versions for Fedora have their own tags, because the macOS app uses `v1.2.3` already.
+/// Such as `fedora-v0.4.0`. The files for Windows are in there as well. The name stays as it is because
+/// the versions that people have installed look for nothing else.
 const TAG: &str = "fedora-v";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,7 +45,7 @@ struct Asset {
     digest: Option<String>,
 }
 
-/// Reads GitHub's list. Pre-releases count, drafts and the macOS app's releases do not.
+/// Reads GitHub's list. Pre-releases count, drafts and other tags do not.
 pub fn read_releases(json: &str) -> Result<Vec<Release>> {
     let listed: Vec<Listed> = serde_json::from_str(json).map_err(|_| UpdateError::Unreadable)?;
     let releases = listed.into_iter().filter(|listed| !listed.draft).filter_map(|listed| {

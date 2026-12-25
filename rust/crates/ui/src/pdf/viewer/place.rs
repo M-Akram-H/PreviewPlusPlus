@@ -49,6 +49,7 @@ impl Viewer {
         }
         let top = f64::from(container.scroll_top());
         self.scroll.set(top);
+        self.scrolled_at.set_value(js_sys::Date::now());
         let (anchor, page) =
             self.layout.with_untracked(|layout| (layout.anchor(top), layout.page_at(top, self.size.get_untracked().1)));
         self.anchor.set_value(anchor);
@@ -111,7 +112,7 @@ impl Viewer {
 
     pub fn follow(self, target: &PageLinkTarget) {
         match target {
-            PageLinkTarget::Page(page) => self.go_to(*page),
+            PageLinkTarget::Page { page, .. } => self.go_to(*page),
             PageLinkTarget::Url(address) => browser::open_externally(address),
         }
     }

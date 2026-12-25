@@ -1,20 +1,32 @@
 //! Pictures in formats that browsers do not know.
 //!
 //! TIFF is read here. HEIC, which iPhones take their photos in, is left to the programs that Fedora
-//! has for it, because reading it needs a licence in some countries. Without them the app works as
-//! usual and says what is missing.
+//! has for it, and to Windows itself, because reading it needs a licence in some countries. Without
+//! them the app works as usual and says what is missing.
 //!
 //! Swift: ImageDocumentLoader.swift, where macOS reads all formats
 
+#[cfg(windows)]
+mod system;
+#[cfg(not(windows))]
 mod tools;
 
 use image::{ImageDecoder, ImageFormat, ImageReader};
 use std::{borrow::Cow, io::Cursor};
+#[cfg(windows)]
+use system as tools;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PictureError {
-    #[error(
-        "HEIC pictures need a decoder. On Fedora: sudo dnf install libheif-tools, and libheif-freeworld from RPM Fusion"
+    #[cfg_attr(
+        not(windows),
+        error(
+            "HEIC pictures need a decoder. On Fedora: sudo dnf install libheif-tools, and libheif-freeworld from RPM Fusion"
+        )
+    )]
+    #[cfg_attr(
+        windows,
+        error("HEIC pictures need “HEIF Image Extensions” and “HEVC Video Extensions” from the Microsoft Store")
     )]
     NoDecoder,
     #[error("The picture could not be read: {0}")]

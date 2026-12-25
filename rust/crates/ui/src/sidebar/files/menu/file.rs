@@ -14,7 +14,7 @@ use model::{
 #[component]
 pub fn FileItems(path: String) -> impl IntoView {
     let app = use_app();
-    let can_open = DocumentKind::detect(&path).is_some();
+    let can_open = DocumentKind::opens_as(&path).is_some();
     let path = StoredValue::new(path);
     let opening = move || {
         view! {
@@ -136,7 +136,7 @@ fn ListItems(path: String) -> impl IntoView {
 pub fn SeveralItems(paths: Vec<String>) -> impl IntoView {
     let app = use_app();
     let count = paths.len();
-    let documents: Vec<String> = paths.iter().filter(|path| DocumentKind::detect(path).is_some()).cloned().collect();
+    let documents: Vec<String> = paths.iter().filter(|path| DocumentKind::opens_as(path).is_some()).cloned().collect();
     let open_label = match documents.len() {
         1 => "Open 1 File".to_owned(),
         count => format!("Open {count} Files"),

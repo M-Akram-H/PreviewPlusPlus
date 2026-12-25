@@ -1,5 +1,6 @@
 use super::{
     armed::ArmedPill,
+    code::CodePill,
     document::NoteDocument,
     editor::{Editor, EditorView},
     json::JsonButtons,
@@ -15,6 +16,7 @@ use crate::{
     find::FindBar,
     state::{Jump, OpenDocument, use_app},
 };
+use highlight::languages::Kind;
 use leptos::prelude::*;
 use model::{
     document::DocumentKind,
@@ -38,6 +40,7 @@ pub fn NoteView(pane: Uuid) -> impl IntoView {
     app.register(pane, OpenDocument::Note(editor));
 
     let is_note = opened.kind == DocumentKind::Markdown;
+    let is_code = opened.kind == DocumentKind::Code;
     let mode = Memo::new(move |_| document.mode());
     let is_reading = move || mode.get() == MarkdownMode::Read;
     let is_written = move || is_note && !is_reading();
@@ -61,6 +64,8 @@ pub fn NoteView(pane: Uuid) -> impl IntoView {
         <div
             class=move || format!("note {}", font.get())
             class:full-width=is_full
+            class:code=is_code
+            class:wrapped=move || is_code && editor.code.language.get().kind == Kind::Plain
             style=("--text-size", move || app.settings.with(|settings| format!("{}px", settings.notes.size)))
             style=("--readable-width", move || app.settings.with(|settings| format!("{}px", settings.notes.readable_width)))
         >
@@ -94,7 +99,8 @@ pub fn NoteView(pane: Uuid) -> impl IntoView {
                 <RichPanel editor />
                 <LockPill document />
             })}
-            {(!is_note).then(|| view! { <ModePill editor /> })}
+            {(!is_note && !is_code).then(|| view! { <ModePill editor /> })}
+            {(is_code && !app.is_floating()).then(|| view! { <CodePill editor /> })}
         </div>
     }
     .into_any()
@@ -129,7 +135,8 @@ fn follow_jumps(editor: Editor, mode: Memo<MarkdownMode>) {
                 Jump::Heading(slug) => go_to_heading(editor, &slug),
                 Jump::Match { hit, .. } if mode.get_untracked() == MarkdownMode::Edit => {
                     editor.find.close();
-                    editor.show(hit.range);
+                    let envelope = document.envelope.get_untracked();
+                    editor.show(document.text.with_untracked(|text| envelope.place_in(text, hit.range)));
                 }
                 Jump::Match { hit, .. } => {
                     editor.find.close();
@@ -142,7 +149,7 @@ fn follow_jumps(editor: Editor, mode: Memo<MarkdownMode>) {
                 }
                 Jump::Place(Place::Line(line)) => editor.go_to_line(line),
                 Jump::Top(line) => scroll_to_line(editor, line),
-                Jump::Place(_) | Jump::Back(_) => {}
+                Jump::Place(_) | Jump::Passage(_) | Jump::Back(_) => {}
             },
             std::time::Duration::from_millis(150),
         );

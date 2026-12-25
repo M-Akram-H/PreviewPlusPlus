@@ -4,7 +4,7 @@ use crate::{
     App,
     error::{AppError, Result},
 };
-use library::{Folder, LibraryError};
+use library::{Folder, LibraryError, path_text, real_path};
 use model::{
     app::{ApiError, ErrorCode},
     document::DocumentKind,
@@ -36,7 +36,7 @@ impl App {
 
     /// Asks in the window for this folder, or in the last one that was used.
     fn ask_for_pdf(&self, folder: String, name: String) -> Result<()> {
-        let folder = self.allowed_folder(Path::new(&folder))?.root().to_string_lossy().into_owned();
+        let folder = path_text(self.allowed_folder(Path::new(&folder))?.root());
         let is_home = |place: &Workspace| place.root == folder && place.kind == WorkspaceKind::Folder;
         let home = self.store.workspaces()?.into_iter().find(is_home);
         let window = home.and_then(|home| self.windows.showing(home.id)).or_else(|| self.windows.last_used());
@@ -126,7 +126,7 @@ impl App {
     fn open_tabs(&self, place: &Workspace, files: &[String]) -> Result<()> {
         let mut session = Session::starting(&self.store.settings()?.views, place.kind);
         for file in files {
-            if let Some(kind) = DocumentKind::detect(file) {
+            if let Some(kind) = DocumentKind::opens_as(file) {
                 session.open(&place.local(file), kind);
             }
         }
@@ -162,7 +162,7 @@ impl App {
     /// The workspace for a folder. Opening a folder twice leads to the same one, tabs included.
     pub(crate) fn folder_workspace(&self, root: &Path, name: &str, color: WorkspaceColor) -> Result<Workspace> {
         let folder = self.allowed_folder(root)?;
-        let root = folder.root().to_string_lossy().into_owned();
+        let root = path_text(folder.root());
         let known = self.store.workspaces()?;
         if let Some(existing) = known.iter().find(|w| w.root == root && w.kind == WorkspaceKind::Folder) {
             return Ok(existing.clone());
@@ -190,7 +190,7 @@ impl App {
     pub(crate) fn solo(&self, new: NewSolo) -> Result<Workspace> {
         let root = match new.root.as_str() {
             "" => String::new(),
-            root => self.allowed_folder(Path::new(root))?.root().to_string_lossy().into_owned(),
+            root => path_text(self.allowed_folder(Path::new(root))?.root()),
         };
         let files = self.documents(&new.files)?;
         let mut solo = Workspace::solo(root, files.clone());
@@ -208,12 +208,12 @@ impl App {
     /// The real paths of files the app can show.
     pub(crate) fn documents(&self, paths: &[String]) -> Result<Vec<String>> {
         let document = |path: &String| {
-            let real = Path::new(path).canonicalize().map_err(LibraryError::from)?;
+            let real = real_path(path).map_err(LibraryError::from)?;
             self.allowed_folder(real.parent().unwrap_or(Path::new("/")))?;
-            if !real.is_file() || DocumentKind::detect(&real.to_string_lossy()).is_none() {
+            if !real.is_file() || DocumentKind::opens_as(&real.to_string_lossy()).is_none() {
                 return Err(AppError::new(ErrorCode::Unsupported, "The app cannot open that kind of file."));
             }
-            Ok(real.to_string_lossy().into_owned())
+            Ok(path_text(real))
         };
         paths.iter().map(document).collect()
     }
@@ -227,7 +227,7 @@ impl App {
 
     /// Checks a folder that the workspace `id` is to move to.
     pub(crate) fn new_root(&self, id: Uuid, root: &Path) -> Result<String> {
-        let root = self.allowed_folder(root)?.root().to_string_lossy().into_owned();
+        let root = path_text(self.allowed_folder(root)?.root());
         let is_taken = |other: &Workspace| other.id != id && other.root == root && other.kind == WorkspaceKind::Folder;
         match self.store.workspaces()?.iter().find(|other| is_taken(other)) {
             Some(other) => {

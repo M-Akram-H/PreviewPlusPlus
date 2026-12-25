@@ -19,10 +19,17 @@ impl App {
         self.frame.get().is_maximized
     }
 
-    /// Whether the window lies at an edge of the screen, where it has no round corners.
-    pub fn is_at_edge(self) -> bool {
+    /// Whether the page gives the window corners like those of others. At the edges of the screen it
+    /// has none, and Windows cuts them itself.
+    pub fn has_round_corners(self) -> bool {
         let frame = self.frame.get();
-        frame.is_maximized || frame.is_tiled
+        self.draws_frame() && !frame.is_maximized && !frame.is_tiled && !frame.is_on_windows
+    }
+
+    /// Whether the page has to say where the window can be made higher, because nobody else does.
+    pub fn has_upper_edge(self) -> bool {
+        let frame = self.frame.get();
+        self.draws_frame() && frame.is_on_windows && !frame.is_maximized
     }
 
     /// Whether another window has the keyboard. The page cannot tell by itself, because it also loses

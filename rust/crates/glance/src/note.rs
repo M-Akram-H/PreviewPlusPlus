@@ -89,7 +89,7 @@ mod tests {
 
     fn shown(text: &[u8]) -> String {
         let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("Note <1>.md");
+        let path = folder.path().join("Q & A.md");
         std::fs::write(&path, text).unwrap();
         page(&path, true, |path| Some(format!("library({path:?}) // </script>"))).unwrap()
     }
@@ -97,7 +97,7 @@ mod tests {
     #[test]
     fn a_note_is_one_page() {
         let html = shown(b"# Title\n\n![a](pictures/one%20two.png) [link](https://example.org)");
-        assert!(html.contains("data-theme=\"dark\"") && html.contains("<title>Note &lt;1&gt;.md</title>"));
+        assert!(html.contains("data-theme=\"dark\"") && html.contains("<title>Q &amp; A.md</title>"));
         assert!(html.contains("🖼 one two.png") && !html.contains("<img "));
         assert!(!html.contains("library("), "no formulas, no diagrams");
     }

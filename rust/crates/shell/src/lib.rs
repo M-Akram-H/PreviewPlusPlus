@@ -49,7 +49,7 @@ impl Shell {
     /// `tell` hears everything the shell prints. It may take its time, and then the shell waits. When
     /// it returns false, nobody is listening any more.
     pub fn start(options: &Options, tell: impl Fn(Event) -> bool + Clone + Send + 'static) -> Result<Self, StartError> {
-        Self::spawn(CommandBuilder::new_default_prog(), options, tell)
+        Self::spawn(usual_shell(), options, tell)
     }
 
     fn spawn(
@@ -59,9 +59,12 @@ impl Shell {
     ) -> Result<Self, StartError> {
         let failed = |error: &dyn std::fmt::Display| StartError(error.to_string());
         let pair = native_pty_system().openpty(size(options.columns, options.rows)).map_err(|e| failed(&e))?;
-        command.cwd(&options.directory);
+        // Programs on Windows expect `C:\Users` instead of `C:/Users`.
+        let directory = options.directory.to_str().filter(|_| cfg!(windows)).map(|path| path.replace('/', "\\"));
+        command.cwd(directory.map_or_else(|| options.directory.clone(), PathBuf::from));
         environment::prepare(&mut command, options.tools.as_deref());
-        let name = Path::new(&command.get_shell()).file_name().map(|name| name.to_string_lossy().into_owned());
+        let program = command.get_argv().first().cloned().unwrap_or_else(|| command.get_shell().into());
+        let name = Path::new(&program).file_name().map(|name| without_exe(&name.to_string_lossy()).to_owned());
         let mut child = pair.slave.spawn_command(command).map_err(|e| failed(&e))?;
         // As long as this end is open, the other one never hears that the shell is gone.
         drop(pair.slave);
@@ -119,6 +122,33 @@ impl Drop for Shell {
     fn drop(&mut self) {
         let _ = self.killer.kill();
     }
+}
+
+/// The one that the user has chosen.
+#[cfg(unix)]
+fn usual_shell() -> CommandBuilder {
+    CommandBuilder::new_default_prog()
+}
+
+/// Windows would start the old command line. Its own terminal starts PowerShell, the newest there is.
+#[cfg(windows)]
+fn usual_shell() -> CommandBuilder {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let is_there = |program: &&str| std::env::split_paths(&path).any(|folder| folder.join(program).is_file());
+    match ["pwsh.exe", "powershell.exe"].into_iter().find(is_there) {
+        Some(program) => {
+            let mut command = CommandBuilder::new(program);
+            command.arg("-NoLogo");
+            command
+        }
+        None => CommandBuilder::new_default_prog(),
+    }
+}
+
+/// "powershell", as it is typed.
+fn without_exe(program: &str) -> &str {
+    let is_exe = |ending: &&str| ending.eq_ignore_ascii_case("exe");
+    program.rsplit_once('.').filter(|(_, ending)| is_exe(ending)).map_or(program, |(name, _)| name)
 }
 
 const fn size(columns: u16, rows: u16) -> PtySize {
@@ -200,5 +230,59 @@ mod tests {
         }
         drop(running.shell);
         while running.events.recv_timeout(Duration::from_secs(20)).unwrap() != Event::Exited {}
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    const PATIENCE: Duration = Duration::from_secs(60);
+
+    #[test]
+    fn a_shell_runs_in_its_folder_until_it_exits() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(folder.path().join("deep")).unwrap();
+        let directory = PathBuf::from(folder.path().to_str().unwrap().replace('\\', "/")).join("deep");
+        let options = Options { directory, tools: Some(r"C:\tools here".into()), columns: 90, rows: 30 };
+        let (tell, events) = mpsc::channel();
+        let shell = Shell::start(&options, move |event| tell.send(event).is_ok()).unwrap();
+        assert!(["pwsh", "powershell", "cmd"].contains(&shell.name()), "{}", shell.name());
+
+        let mut printed = String::new();
+        let mut wait_for = |text: &str| {
+            let end = Instant::now() + PATIENCE;
+            while !printed.contains(text) {
+                match events.recv_timeout(end.saturating_duration_since(Instant::now())) {
+                    Ok(Event::Output(bytes)) => printed += &String::from_utf8_lossy(&bytes),
+                    other => panic!("no “{text}” but {other:?} after:\n{printed}"),
+                }
+                // The terminal is asked where its cursor is before anything runs.
+                if printed.contains("\x1B[6n") {
+                    printed = printed.replace("\x1B[6n", "");
+                    shell.write(b"\x1B[1;1R".into());
+                }
+            }
+        };
+        wait_for("deep");
+        // The quotes keep the answer apart from the echo of what was typed.
+        shell.write(b"echo \"re\"\"ady\"\r".into());
+        wait_for("ady");
+        assert_eq!(shell.running_command(), None);
+        shell.write(b"ping -n 100 127.0.0.1\r".into());
+        let end = Instant::now() + PATIENCE;
+        while !shell.running_command().is_some_and(|name| name.eq_ignore_ascii_case("ping")) {
+            assert!(Instant::now() < end, "{:?}", shell.running_command());
+            thread::sleep(Duration::from_millis(50));
+        }
+        drop(shell);
+        while events.recv_timeout(PATIENCE).unwrap() != Event::Exited {}
+    }
+
+    #[test]
+    fn programs_go_by_the_name_that_is_typed() {
+        assert_eq!((without_exe("pwsh.exe"), without_exe("CMD.EXE")), ("pwsh", "CMD"));
+        assert_eq!(without_exe("python3.12"), "python3.12");
     }
 }

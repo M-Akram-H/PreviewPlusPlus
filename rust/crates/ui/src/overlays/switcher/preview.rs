@@ -66,6 +66,7 @@ pub fn Preview(pane: Pane) -> impl IntoView {
                 DocumentKind::Markdown => "(Empty Markdown note)",
                 DocumentKind::Rtf => "(Empty RTF file)",
                 DocumentKind::Json => "(Empty JSON file)",
+                DocumentKind::Code => "(Empty file)",
                 _ => "(Empty Text file)",
             };
             view! { <pre class="muted">{empty}</pre> }.into_any()
@@ -112,7 +113,7 @@ async fn look(app: App, pane: &Pane) -> Option<Shown> {
             Some(Shown::Picture(address, Some(info.pages.len())))
         }
         DocumentKind::Image => Some(Shown::Picture(project.file_url(path), None)),
-        DocumentKind::Markdown | DocumentKind::Text | DocumentKind::Rtf | DocumentKind::Json => {
+        DocumentKind::Markdown | DocumentKind::Text | DocumentKind::Rtf | DocumentKind::Json | DocumentKind::Code => {
             let text = match open {
                 Some(OpenDocument::Note(editor)) => editor.document.text.get_untracked(),
                 _ => {

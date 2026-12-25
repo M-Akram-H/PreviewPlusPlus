@@ -181,6 +181,8 @@ export function caretBounds(editor, position) {
   // Empty lines have no letters to measure.
   const line = editor.children[position[0]];
   if (!line) return [0, 0, 0];
+  const end = line.querySelector(":scope > br")?.getBoundingClientRect();
+  if (end?.height > 0) return [end.left, end.top, end.bottom];
   const bounds = line.getBoundingClientRect();
   return [bounds.left + parseFloat(getComputedStyle(line).paddingLeft), bounds.top, bounds.bottom];
 }
@@ -199,7 +201,7 @@ export function isAtEdge(editor, position, isDown) {
 export function revealCaret(editor, position) {
   const page = editor.closest(".writing");
   if (!page) return;
-  const [, top, bottom] = caretBounds(editor, position);
+  const [left, top, bottom] = caretBounds(editor, position);
   const bounds = page.getBoundingClientRect();
   // So does the bar that says what is wrong with a formula.
   const bar = page.parentElement.querySelector(":scope > .problem-bar");
@@ -207,6 +209,13 @@ export function revealCaret(editor, position) {
   const [above, below] = [top - bounds.top - 56, bottom - bounds.bottom + Math.max(56, covered)];
   if (above < 0) page.scrollTop += above;
   else if (below > 0) page.scrollTop += below;
+  if (page.scrollWidth <= page.clientWidth) return;
+  // Lines of code go on to the right, and disappear below their numbers.
+  const line = editor.children[position[0]];
+  const numbers = line ? parseFloat(getComputedStyle(line, "::before").width) || 0 : 0;
+  const [before, after] = [left - bounds.left - numbers - 24, left - bounds.left - page.clientWidth + 40];
+  if (before < 0) page.scrollLeft += before;
+  else if (after > 0) page.scrollLeft += after;
 }
 
 /** Shows the tools of the block of code under the pointer. */

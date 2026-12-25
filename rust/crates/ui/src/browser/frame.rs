@@ -16,6 +16,9 @@ pub struct Frame {
     /// Another window has the keyboard.
     #[serde(default)]
     pub is_behind: bool,
+    /// Windows cuts the corners itself, and leaves the upper edge to the page.
+    #[serde(default)]
+    pub is_on_windows: bool,
 }
 
 /// How the window is shown. The desktop app says so in an event called "frame", a browser has a
@@ -33,6 +36,29 @@ pub fn frame() -> Signal<Frame> {
 /// Where the files lie that were dragged over the window last. Only the desktop app tells.
 pub fn carried_files() -> Signal<Vec<String>> {
     told("carried")
+}
+
+/// Hands files over to a window that cannot see by itself where they lie, which is so on Windows. The
+/// answer is in [`carried_files`]. False at once if nobody is there to answer.
+pub async fn hand_over(files: &[web_sys::File]) -> bool {
+    let get = |object: &JsValue, name: &str| js_sys::Reflect::get(object, &name.into()).ok();
+    let hand = || {
+        let window = get(&get(&window(), "chrome")?, "webview")?;
+        Some((get(&window, "postMessageWithAdditionalObjects")?.dyn_into::<js_sys::Function>().ok()?, window))
+    };
+    let Some((hand, to)) = hand() else { return false };
+    let answered = js_sys::Promise::new(&mut |heard, _| {
+        let once = web_sys::AddEventListenerOptions::new();
+        once.set_once(true);
+        let _ = window().add_event_listener_with_callback_and_add_event_listener_options("carried", &heard, &once);
+        // It answers right away if at all.
+        let _ = window().set_timeout_with_callback_and_timeout_and_arguments_1(&heard, 1000, &JsValue::UNDEFINED);
+    });
+    let files: js_sys::Array = files.iter().collect();
+    if hand.call2(&to, &"files".into(), &files).is_err() {
+        return false;
+    }
+    JsFuture::from(answered).await.is_ok_and(|event| !event.is_undefined())
 }
 
 /// Sends a word to the window. A browser has nobody to hear it, and then this is false.

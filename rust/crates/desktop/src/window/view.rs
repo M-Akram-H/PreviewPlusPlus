@@ -51,21 +51,27 @@ impl View {
         let titles = proxy.clone();
         let on_title = move |title| drop(titles.send_event(Request::ShowTitle(id, title)));
         let wishes = proxy.clone();
-        let page = page::builder(context, &backend.origin(), &backend.entrance(id, start))
-            // Its corners are round, and the window ends there.
-            .with_transparent(true)
-            .with_ipc_handler(move |message| {
-                if let Some(wish) = Wish::understand(message.body()) {
-                    let _ = wishes.send_event(Request::Frame(id, wish));
-                }
-            });
+        let page = page::builder(context, &backend.origin(), &backend.entrance(id, start));
+        // Its corners are round, and the window ends there.
+        #[cfg(target_os = "linux")]
+        let page = page.with_transparent(true);
+        #[cfg(windows)]
+        let page = page.with_background_color(page::colour_before(&window));
+        let page = page.with_ipc_handler(move |message| {
+            if let Some(wish) = Wish::understand(message.body()) {
+                let _ = wishes.send_event(Request::Frame(id, wish));
+            }
+        });
         // The title says which document is in view.
         let page = page::put(page.with_document_title_changed_handler(on_title), &window)?;
         let drags = proxy.clone();
         page::watch_drags(&page, move |paths| drop(drags.send_event(Request::Carried(id, paths))));
         let changes = proxy.clone();
+        #[cfg(target_os = "linux")]
         frame::dress(&window, move |shown| drop(changes.send_event(Request::Shown(id, shown))));
-        let shown = Shown { is_full: size.is_full_screen, is_maximized: size.is_maximized, ..Shown::default() };
+        #[cfg(windows)]
+        page::watch_keyboard(&page, move |is_behind| drop(changes.send_event(Request::Behind(id, is_behind))));
+        let shown = Shown { is_full: size.is_full_screen, is_maximized: size.is_maximized, ..Shown::new() };
         Ok(Self { id, window, page, shown, asked: None, is_ready: false })
     }
 
@@ -76,15 +82,12 @@ impl View {
                 let _ = self.window.drag_window();
                 page::let_go(&self.page);
             }
+            Wish::Stretch => frame::stretch(&self.window),
             Wish::Minimize => self.window.set_minimized(true),
             Wish::Maximize => self.window.set_maximized(!self.window.is_maximized()),
             Wish::FullScreen => {
                 let is_full = !self.shown.is_full;
                 self.window.set_fullscreen(is_full.then_some(Fullscreen::Borderless(None)));
-                // On Linux the system says when it is done.
-                if !cfg!(target_os = "linux") {
-                    self.show(Shown { is_full, ..self.shown });
-                }
             }
             Wish::Tell => self.shown.tell(&self.page),
             Wish::Print(_) | Wish::Close => {}
@@ -92,7 +95,7 @@ impl View {
     }
 
     /// Prints what the page has prepared, and keeps that until `done`.
-    pub fn print(&self, order: &Order, done: impl Fn() + Clone + 'static) {
+    pub fn print(&self, order: &Order, done: impl Fn() + Clone + Send + 'static) {
         printer::print(&self.page, &self.window, order, done);
     }
 

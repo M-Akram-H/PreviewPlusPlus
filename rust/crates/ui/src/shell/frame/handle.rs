@@ -12,6 +12,20 @@ const GAP: i32 = 7;
 /// A click that shakes a little is still a click.
 const SLACK: i32 = 4;
 
+/// Where the pointer makes the window higher. On Linux and at the other edges the system does that.
+#[component]
+pub fn UpperEdge() -> impl IntoView {
+    let app = use_app();
+    let shown = Memo::new(move |_| app.has_upper_edge());
+    let pull = |event: ev::PointerEvent| {
+        if event.button() == 0 {
+            event.prevent_default();
+            browser::tell_window("resize n");
+        }
+    };
+    view! { <Show when=move || shown.get()><div class="upper-edge" on:pointerdown=pull></div></Show> }
+}
+
 /// Listens for as long as the component lives.
 pub fn use_handle() {
     let app = use_app();

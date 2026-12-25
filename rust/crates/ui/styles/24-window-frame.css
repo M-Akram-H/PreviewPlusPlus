@@ -61,6 +61,14 @@
   stroke-width: 1.6;
 }
 
+.upper-edge {
+  position: fixed;
+  z-index: 100;
+  inset: 0 0 auto;
+  height: 4px;
+  cursor: ns-resize;
+}
+
 /* There is always something left to move the window by, however many tabs there are. */
 .tab-bar-end .space {
   min-width: 40px;

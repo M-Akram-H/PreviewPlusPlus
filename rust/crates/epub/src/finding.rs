@@ -1,7 +1,7 @@
 //! Finds words in a whole book (Swift: EPUBChapterText.swift).
 
 use super::EpubFile;
-use find::Pattern;
+use find::{Pattern, count_words};
 use model::book::BookMatch;
 use std::collections::HashMap;
 
@@ -27,7 +27,7 @@ fn in_chapter(pattern: &Pattern, text: &str, chapter: usize, limit: usize) -> Ve
     let hit = |range: std::ops::Range<usize>| {
         let words = &text[range.clone()];
         let (nth, counted) = known.entry(words).or_default();
-        *nth += text[*counted..range.start].matches(words).count();
+        *nth += count_words(words, text, *counted..range.start);
         *counted = range.start;
         BookMatch { chapter, words: words.to_owned(), nth: *nth }
     };
@@ -48,5 +48,9 @@ mod tests {
         // "string" has the words as well.
         assert_eq!(found, [("ring", 1), ("Ring", 0), ("ring", 2)]);
         assert_eq!(in_chapter(&pattern, "ring ring ring", 0, 2).len(), 2);
+        // The page also counts the places that lie inside of others.
+        let pattern = Pattern::new("no no", FindOptions::default()).unwrap().unwrap();
+        let found = in_chapter(&pattern, "no no no no no", 0, 10);
+        assert_eq!(found.iter().map(|hit| hit.nth).collect::<Vec<_>>(), [0, 2]);
     }
 }

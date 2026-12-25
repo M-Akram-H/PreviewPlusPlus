@@ -27,6 +27,8 @@ extern "C" {
     fn scroll_with(this: &Reader, key: &str, alt: bool) -> bool;
     #[wasm_bindgen(method, js_name = selectedText)]
     fn selected_text(this: &Reader) -> String;
+    #[wasm_bindgen(method, catch)]
+    fn opening(this: &Reader) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, js_name = takeSelection)]
     fn take_selection(this: &Reader) -> Option<String>;
 }
@@ -73,6 +75,13 @@ pub struct Passage {
     pub quote: String,
 }
 
+/// The first of the selected words, and which of the places on the page that have them.
+#[derive(Debug, Deserialize)]
+pub struct Opening {
+    pub words: String,
+    pub nth: usize,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Message {
@@ -97,6 +106,11 @@ pub enum Message {
     },
     Website {
         address: String,
+    },
+    /// Selected words were clicked with the right button, here in the window.
+    Menu {
+        x: f64,
+        y: f64,
     },
 }
 
@@ -151,6 +165,10 @@ impl OpenPage {
 
     pub fn selected_text(&self) -> Option<String> {
         Some(self.reader.selected_text()).filter(|text| !text.is_empty())
+    }
+
+    pub fn opening(&self) -> Option<Opening> {
+        serde_json::from_str(&self.reader.opening().ok()??).ok()
     }
 
     /// The selected words. They are not selected any more then.

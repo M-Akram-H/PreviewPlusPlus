@@ -3,6 +3,7 @@
 //! It is a program of its own, started by the app. On Wayland no window can ask to stay on top or
 //! to appear in a corner, but windows of the older X11 can, and those are always there next to the
 //! others. A program is either one or the other, and the app itself is better off with Wayland.
+//! Windows has no such limits, and does it the same way.
 //!
 //! The app writes to the input of this program what to show. When the input ends, so does the
 //! program.
@@ -11,7 +12,7 @@
 
 use crate::window::page;
 use anyhow::Context;
-use model::floating::FloatingSize;
+use model::{app::APP_ID, floating::FloatingSize};
 use serde::{Deserialize, Serialize};
 use std::{
     io::{self, BufRead, BufReader},
@@ -55,14 +56,20 @@ pub fn run() -> anyhow::Result<()> {
     let events = EventLoopBuilder::<Request>::with_user_event().build();
     let window = open_window(&floating, &events)?;
 
-    let mut context = WebContext::new(None);
+    // On Windows the browser engine would keep its files next to the program.
+    let folder = dirs::cache_dir().filter(|_| cfg!(windows)).map(|cache| cache.join(APP_ID).join("floating"));
+    let mut context = WebContext::new(folder);
     let page = page::builder(&mut context, &floating.origin, &floating.address)
         // The app's own windows use the folder for cookies and the like.
         .with_incognito(true)
         .with_transparent(true)
         .with_ipc_handler({
             let proxy = events.create_proxy();
-            move |message| drop(understand(message.body()).map(|request| proxy.send_event(request)))
+            move |message| {
+                if let Some(request) = understand(message.body()) {
+                    let _ = proxy.send_event(request);
+                }
+            }
         });
     let page = page::put(page, &window)?;
     window.set_visible(true);
@@ -107,6 +114,10 @@ fn open_window(floating: &Floating, events: &EventLoop<Request>) -> anyhow::Resu
     #[cfg(target_os = "linux")]
     {
         builder = tao::platform::unix::WindowBuilderExtUnix::with_skip_taskbar(builder, true);
+    }
+    #[cfg(windows)]
+    {
+        builder = tao::platform::windows::WindowBuilderExtWindows::with_skip_taskbar(builder, true);
     }
     if let Some(screen) = events.primary_monitor().or_else(|| events.available_monitors().next()) {
         let scale = screen.scale_factor();

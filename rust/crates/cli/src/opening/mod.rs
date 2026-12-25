@@ -3,17 +3,15 @@
 
 mod completion;
 mod desktop;
+mod program_folders;
 mod request;
 
 use crate::{commands, saved};
 use anyhow::{anyhow, bail};
-use library::LibraryError;
+use library::{LibraryError, path_text, real_path};
 use model::{window::Wish, workspace::named};
 use request::{NewKind, Request};
-use std::{
-    ffi::OsString,
-    path::{Path, PathBuf},
-};
+use std::{ffi::OsString, path::PathBuf};
 
 const USAGE: &str = include_str!("usage.txt");
 
@@ -24,6 +22,8 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
             print!("{}", completion::FUNCTION);
             return Ok(());
         }
+        ["--add-to-path"] => return program_folders::change(true),
+        ["--remove-from-path"] => return program_folders::change(false),
         ["--completion-candidates", kind] => {
             completion::candidates(kind).iter().for_each(|candidate| println!("{candidate}"));
             return Ok(());
@@ -47,19 +47,19 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
             Wish::Group { files, workspace, temporary }
         }
         Request::Folder { path, temporary } => {
-            let real = path.canonicalize().ok().filter(|path| path.is_dir());
+            let real = real_path(&path).ok().filter(|path| path.is_dir());
             let real = real.ok_or_else(|| anyhow!("Directory not found: {}", path.display()))?;
-            Wish::Folder { path: text(&real), temporary }
+            Wish::Folder { path: path_text(real), temporary }
         }
         Request::Saved { id, new_window } => Wish::Place { id, new_window },
         Request::New { kind: NewKind::Markdown, name } => {
-            Wish::Files { paths: vec![text(&commands::new::note(name.as_deref().unwrap_or("Untitled"))?)] }
+            Wish::Files { paths: vec![path_text(commands::new::note(name.as_deref().unwrap_or("Untitled"))?)] }
         }
         Request::New { kind: NewKind::RichText, name } => {
-            Wish::Files { paths: vec![text(&commands::new::rich_text(name.as_deref().unwrap_or("Untitled"))?)] }
+            Wish::Files { paths: vec![path_text(commands::new::rich_text(name.as_deref().unwrap_or("Untitled"))?)] }
         }
         Request::New { kind: NewKind::Pdf, name } => {
-            Wish::NewPdf { folder: text(&std::env::current_dir()?), name: name.unwrap_or_default() }
+            Wish::NewPdf { folder: path_text(std::env::current_dir()?), name: name.unwrap_or_default() }
         }
     };
     desktop::pass_on(&wish)
@@ -67,14 +67,14 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
 
 fn files(paths: &[PathBuf]) -> anyhow::Result<Vec<String>> {
     let file = |path: &PathBuf| {
-        let real = path.canonicalize().map_err(|error| match error.kind() {
+        let real = real_path(path).map_err(|error| match error.kind() {
             std::io::ErrorKind::NotFound => anyhow!("File not found: {}", path.display()),
             _ => LibraryError::from(error).into(),
         })?;
         if real.is_dir() {
             bail!("'{}' is a directory. Use -w to open a directory as a workspace.", path.display());
         }
-        Ok(text(&real))
+        Ok(path_text(real))
     };
     paths.iter().map(file).collect()
 }
@@ -96,8 +96,4 @@ fn must_exist(workspace: &str) -> anyhow::Result<()> {
         message += &format!("\n  - {} [{}]  {}", place.name, place.color.label(), place.root);
     }
     bail!(message)
-}
-
-fn text(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
 }

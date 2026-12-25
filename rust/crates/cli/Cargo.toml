@@ -15,6 +15,7 @@ path = "src/main.rs"
 anyhow.workspace = true
 clap = { version = "4", features = ["derive", "env"] }
 epub.workspace = true
+find.workspace = true
 glance.workspace = true
 image.workspace = true
 library.workspace = true
@@ -22,7 +23,9 @@ model.workspace = true
 ocr.workspace = true
 pdf.workspace = true
 pictures.workspace = true
+regex.workspace = true
 rtf.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 server.workspace = true
 storage.workspace = true
@@ -32,5 +35,10 @@ tracing-subscriber.workspace = true
 update.workspace = true
 uuid.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+
 [dev-dependencies]
+lopdf.workspace = true
 tempfile.workspace = true
+zip.workspace = true

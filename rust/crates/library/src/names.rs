@@ -12,10 +12,18 @@ pub fn check_name(name: &str) -> Result<&str> {
         || name.ends_with('.')
         || name.contains(is_forbidden)
         || name.len() > 240
+        || is_device(name)
     {
         return Err(LibraryError::BadName(name.to_owned()));
     }
     Ok(name)
+}
+
+/// Windows keeps some names for itself, whatever comes after the first dot.
+fn is_device(name: &str) -> bool {
+    let name = name.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
+    let is_numbered = |kind| name.strip_prefix(kind).is_some_and(|rest: &str| rest.len() == 1 && rest >= "1");
+    ["CON", "PRN", "AUX", "NUL"].contains(&name.as_str()) || is_numbered("COM") || is_numbered("LPT")
 }
 
 /// `name` in `folder`, or "name 2", "name 3" and so on when it is taken.
@@ -53,7 +61,10 @@ mod tests {
     #[test]
     fn accepts_ordinary_names_only() {
         assert_eq!(check_name("  Übung 1.pdf ").unwrap(), "Übung 1.pdf");
-        for bad in ["", "  ", ".hidden", "..", "a/b", r"a\b", "what?", "dot."] {
+        for good in ["Console.md", "com.md", "COM12", "Notes on NUL.md"] {
+            assert!(check_name(good).is_ok(), "{good}");
+        }
+        for bad in ["", "  ", ".hidden", "..", "a/b", r"a\b", "what?", "dot.", "con.md", "Com1"] {
             assert!(check_name(bad).is_err(), "{bad}");
         }
     }
