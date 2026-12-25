@@ -21,18 +21,13 @@ version before.
 Every push to `main` runs all tests on Linux and Windows. It also builds both packages, installs each on a
 fresh system, and opens the Windows app there. Pictures of that are under “Artifacts”, as `windows-looks`.
 
-## 3. Tag it
+## 3. Publish
 
-```bash
-git tag fedora-v0.4.0
-```
+On GitHub, choose **Actions**, **Release**, **Run workflow**. It builds the packages once more, tries them,
+and prepares the release with them, as a **draft**. Nobody is offered a draft.
 
-```bash
-git push origin fedora-v0.4.0
-```
-
-GitHub builds the packages once more and prepares the release with them, as a **draft**. Nobody is offered
-a draft. Try the packages from it, and press “Publish release” when they are fine.
+Look at it under **Releases**, try the packages from it, and press **Publish release** when they are fine. That
+also makes the tag, such as `fedora-v0.4.0`.
 
 ## The names
 

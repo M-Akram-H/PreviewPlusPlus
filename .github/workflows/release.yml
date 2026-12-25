@@ -1,8 +1,10 @@
-# A tag such as fedora-v0.4.0 builds both packages and prepares the release with them, as a draft.
-# Nobody is offered the version until the draft is published. See rust/packaging/RELEASING.md.
+# Builds both packages and prepares the release with them, as a draft. Nobody is offered the version until the
+# draft is published. It starts with the button “Run workflow”, or with a tag such as fedora-v0.4.0. With the
+# button, publishing the draft makes the tag. See rust/packaging/RELEASING.md.
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ["fedora-v*"]
 
@@ -22,7 +24,6 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -30,12 +31,16 @@ jobs:
           path: packages
       - name: Prepare the release
         run: |
-          version="${TAG#fedora-v}"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)"
+          tag="fedora-v$version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but this is version $version." && exit 1
+          fi
           mkdir files
           cp packages/fedora/*.rpm packages/windows/*-setup.exe files/
           cd files
-          # The names have to match the tag, or installed apps never find them.
+          # The names have to match the version, or installed apps never find them.
           ls previewplusplus-"$version"-*.x86_64.rpm previewplusplus-"$version"-x86_64-setup.exe
           sha256sum -- * > SHA256SUMS
-          gh release create "$TAG" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+          gh release create "$tag" ./* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
             --title "Preview++ $version for Windows and Fedora 45" --notes-file ../rust/packaging/RELEASE_NOTES.md
