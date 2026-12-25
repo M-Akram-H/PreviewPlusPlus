@@ -1,7 +1,6 @@
 //! The panel with all diagrams and building blocks.
 
 use crate::{
-    browser::Debounce,
     notes::editor::Editor,
     widgets::{Glyph, IconButton},
 };
@@ -14,8 +13,6 @@ use mermaid::{
 use wasm_bindgen::prelude::*;
 
 const MAX_FOUND: usize = 40;
-/// Pictures of diagrams take their time, so they wait until the search is written.
-const PAUSE: u64 = 120;
 
 #[wasm_bindgen(module = "/js/typeset.js")]
 extern "C" {
@@ -36,13 +33,13 @@ pub fn DiagramLibrary(editor: Editor) -> impl IntoView {
     });
     let chosen = RwSignal::new(0_usize);
     Effect::new(move || chosen.set(kind.get().and_then(group_of).unwrap_or(0)));
-    let pause = Debounce::new(PAUSE);
     Effect::new(move || {
         chosen.track();
         query.track();
         let is_dark = app.is_dark.get();
-        pause.run(move || {
-            if let Some(panel) = panel.get_untracked() {
+        // The buttons are on the page by then, but were not seen yet.
+        request_animation_frame(move || {
+            if let Some(panel) = panel.try_get_untracked().flatten() {
                 spawn_local(async move { draw_small_diagrams(&panel, is_dark).await });
             }
         });
@@ -156,5 +153,17 @@ fn ItemButton(editor: Editor, item: &'static Item) -> impl IntoView {
             <span class="diagram-picture" data-mermaid=item.example()></span>
             <span class="library-name">{item.label()}</span>
         </button>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Without a place of its own, Mermaid draws at the end of the page, and the app jumps for every picture.
+    #[test]
+    fn mermaid_never_draws_on_the_page_itself() {
+        let script = include_str!("../../../js/typeset.js");
+        let calls: Vec<_> = script.lines().filter(|line| line.contains("mermaid.render(")).collect();
+        assert!(!calls.is_empty());
+        assert!(calls.iter().all(|call| call.contains("placeToDraw()")), "{calls:?}");
     }
 }

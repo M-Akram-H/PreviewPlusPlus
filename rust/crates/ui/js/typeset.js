@@ -153,10 +153,28 @@ async function loadMermaid(dark) {
   window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true, theme });
 }
 
+let workshop;
+
+/**
+ * Where Mermaid puts a diagram while it draws. Without such a place it uses the page itself, and
+ * the whole app jumps for every picture. It is as large as the window, but takes no room and is
+ * not seen. Not `display: none`, because Mermaid measures its texts.
+ */
+function placeToDraw() {
+  if (!workshop) {
+    workshop = document.createElement("div");
+    workshop.setAttribute("aria-hidden", "true");
+    Object.assign(workshop.style, { position: "fixed", inset: "0", contain: "strict", visibility: "hidden" });
+  }
+  if (!workshop.isConnected) document.body.append(workshop);
+  return workshop;
+}
+
 /** The picture of a diagram. Throws if Mermaid does not understand it. */
 async function diagramOf(source, dark) {
   const key = `${dark}${source}`;
-  return pictures.get(key) ?? keep(pictures, key, (await window.mermaid.render(`diagram-${++drawn}`, source)).svg);
+  const draw = async () => (await window.mermaid.render(`diagram-${++drawn}`, source, placeToDraw())).svg;
+  return pictures.get(key) ?? keep(pictures, key, await draw());
 }
 
 /** Where Mermaid gave up: a line, counted from 1, or 0 if it does not say. */
@@ -182,6 +200,7 @@ const lastPictures = new WeakMap();
 const writing = new WeakMap();
 // A new picture for every letter would be restless.
 const WRITING_PAUSE = 250;
+const SEARCH_PAUSE = 120;
 
 async function drawBelow(root, place, dark) {
   const source = place.textContent;
@@ -233,27 +252,47 @@ async function drawDiagrams(root, dark) {
   }
 }
 
-/** Draws the Mermaid in the `data-mermaid` of all elements below `root`, one at a time. */
+const turns = new WeakMap();
+
+/** Says whether what was started for an element is still wanted. A newer call overtakes an older one. */
+function takeTurn(element) {
+  const turn = (turns.get(element) ?? 0) + 1;
+  turns.set(element, turn);
+  return () => turns.get(element) === turn;
+}
+
+/**
+ * Draws the Mermaid in the `data-mermaid` of all elements below `root`, one at a time.
+ * What is known is there at once, and nothing shows a picture of something else.
+ */
 export async function drawSmallDiagrams(root, dark) {
-  // The page uses its elements again for something else.
-  const keyOf = (place) => `${dark}${place.dataset.mermaid}`;
-  const isWanted = (place) => place.isConnected && shown.get(place) !== keyOf(place);
-  const places = [...root.querySelectorAll("[data-mermaid]")].filter(isWanted);
-  if (places.length === 0) return;
-  // What is known is there at once, and nothing shows a picture of something else.
-  for (const place of places) {
-    const known = pictures.get(keyOf(place));
+  const isLatest = takeTurn(root);
+  const isWanted = () => isLatest() && root.isConnected;
+  const waiting = [];
+  for (const place of root.querySelectorAll("[data-mermaid]")) {
+    const source = place.dataset.mermaid;
+    const key = `${dark}${source}`;
+    // The page uses its elements again for something else.
+    if (shown.get(place) === key) continue;
+    const known = pictures.get(key);
     place.innerHTML = known ?? "";
-    if (known) shown.set(place, keyOf(place));
+    if (known) {
+      shown.set(place, key);
+    } else {
+      shown.delete(place);
+      waiting.push([place, source, key]);
+    }
   }
+  if (waiting.length === 0) return;
+  // Pictures of diagrams take their time, so they wait until the search is written.
+  await new Promise((resolve) => setTimeout(resolve, SEARCH_PAUSE));
+  if (!isWanted()) return;
   await loadMermaid(dark);
-  for (const place of places) {
-    if (!isWanted(place)) continue;
-    const [key, source] = [keyOf(place), place.dataset.mermaid];
+  for (const [place, source, key] of waiting) {
+    if (!isWanted()) return;
     try {
       const picture = await diagramOf(source, dark);
-      // The panel may show something else by now.
-      if (keyOf(place) !== key) continue;
+      if (!isWanted()) return;
       place.innerHTML = picture;
       shown.set(place, key);
     } catch (error) {
@@ -297,16 +336,13 @@ function addCodeTools(root) {
   }
 }
 
-const turns = new WeakMap();
-
 /** Shows `html`, which the server has sanitised. A newer call overtakes an older one. */
 export async function show(container, html, dark) {
-  const turn = (turns.get(container) ?? 0) + 1;
-  turns.set(container, turn);
+  const isWanted = takeTurn(container);
   const draft = document.createElement("template");
   draft.innerHTML = html;
   const results = await Promise.allSettled([typesetMath(draft.content), drawDiagrams(draft.content, dark)]);
   for (const result of results) if (result.status === "rejected") console.error(result.reason);
   addCodeTools(draft.content);
-  if (turns.get(container) === turn) update(container, draft.content);
+  if (isWanted()) update(container, draft.content);
 }
