@@ -72,6 +72,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/com.previewplusplus.a
 - Draws the window when the graphics card is switched off or does not work
 - Puts the pages of a PDF inside a note where they belong
 - Shows no menu of a browser on empty parts of the window
+- Ends notes for good when another file takes their place
 
 * Fri Dec 25 2026 Preview++ contributors - 0.4.1-1
 - Stands still while diagrams are drawn, in the library and in notes

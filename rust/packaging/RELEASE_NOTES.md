@@ -36,6 +36,7 @@ All of them are for Intel and AMD computers (x86-64). `SHA256SUMS` contains thei
 - On Linux, the window no longer stays black when the graphics card is switched off in the settings or does not work.
 - Pages of a PDF inside a note are where they belong, and no longer a little too low.
 - A right-click on an empty part of the window no longer offers “Back” and “Reload”, which belong to a browser.
+- Notes you have left no longer keep working in the background. That saves memory and power when you go through many files in one tab.
 
 ## Known limits
 

@@ -27,6 +27,28 @@ pub fn on_first_key(listener: impl Fn(web_sys::KeyboardEvent) + 'static) {
     });
 }
 
+/// Hears of every new size of an element until it is dropped.
+struct Watch {
+    observer: ResizeObserver,
+    _callback: Closure<dyn Fn()>,
+}
+
+impl Watch {
+    fn new(element: &Element, changed: impl Fn() + 'static) -> Option<Self> {
+        let callback = Closure::<dyn Fn()>::new(changed);
+        let observer = ResizeObserver::new(callback.as_ref().unchecked_ref()).ok()?;
+        observer.observe(element);
+        Some(Self { observer, _callback: callback })
+    }
+}
+
+impl Drop for Watch {
+    /// Otherwise the browser would go on, and call something that is gone.
+    fn drop(&mut self) {
+        self.observer.disconnect();
+    }
+}
+
 /// The inner size of an element, kept up to date. Hidden elements keep their last size.
 pub fn use_size<E>(node: NodeRef<E>) -> Signal<(f64, f64)>
 where
@@ -34,7 +56,9 @@ where
     E::Output: JsCast + Clone + 'static,
 {
     let size = RwSignal::new((0.0, 0.0));
-    let observing = StoredValue::new_local(None::<(ResizeObserver, Closure<dyn Fn()>)>);
+    // Goes together with the component. A second one takes the place of the first, as the same element is often
+    // announced twice.
+    let watch = StoredValue::new_local(None::<Watch>);
     Effect::new(move || {
         let Some(element) = node.get() else { return };
         let element: Element = element.unchecked_into();
@@ -46,18 +70,7 @@ where
             }
         };
         measure();
-        let callback = Closure::<dyn Fn()>::new(measure);
-        if let Ok(observer) = ResizeObserver::new(callback.as_ref().unchecked_ref()) {
-            observer.observe(&element);
-            observing.set_value(Some((observer, callback)));
-        }
-    });
-    on_cleanup(move || {
-        observing.try_update_value(|observing| {
-            if let Some((observer, _)) = observing.take() {
-                observer.disconnect();
-            }
-        });
+        watch.set_value(Watch::new(&element, measure));
     });
     size.into()
 }

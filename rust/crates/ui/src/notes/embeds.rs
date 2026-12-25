@@ -7,7 +7,7 @@ use crate::{
     browser::closest,
     pdf::{EmbedAction, EmbeddedPdf, Remembered},
 };
-use leptos::{mount::mount_to, prelude::*};
+use leptos::{mount::mount_to, prelude::*, reactive::owner::WeakOwner};
 use model::{pdf::PdfEmbed, session::MarkdownMode};
 use std::{any::Any, collections::HashMap, ops::Range};
 use wasm_bindgen::JsCast;
@@ -21,8 +21,9 @@ pub struct Embeds {
     viewers: StoredValue<Vec<Viewer>, LocalStorage>,
     /// What to go on with when a viewer comes back.
     left: StoredValue<HashMap<Name, Remembered>>,
-    /// Viewers live as long as the note, not only until it is drawn again.
-    owner: StoredValue<Option<Owner>>,
+    /// Viewers live as long as the note, not only until it is drawn again. The note must not hold on to itself
+    /// here, or it would never end.
+    owner: StoredValue<Option<WeakOwner>>,
 }
 
 struct Viewer {
@@ -49,7 +50,7 @@ impl Embeds {
         Self {
             viewers: StoredValue::new_local(Vec::new()),
             left: StoredValue::default(),
-            owner: StoredValue::new(Owner::current()),
+            owner: StoredValue::new(Owner::current().map(|owner| owner.downgrade())),
         }
     }
 
@@ -90,7 +91,7 @@ impl Embeds {
             });
             view! { <EmbeddedPdf app project path source embed before leave act /> }
         };
-        let owner = self.owner.get_value()?.child();
+        let owner = self.owner.get_value()?.upgrade()?.child();
         let handle = owner.with(|| mount_to(place.clone(), view));
         Some(Viewer { place, owner, _handle: Box::new(handle) })
     }
@@ -147,5 +148,27 @@ impl Editor {
         };
         let range = start..start + source.len();
         self.document.text.with_untracked(|text| text.get(range.clone()) == Some(source)).then_some(range)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+
+    #[test]
+    fn a_closed_note_is_really_gone() {
+        let is_gone = Arc::new(AtomicBool::new(false));
+        let note = Owner::new();
+        let gone = is_gone.clone();
+        note.with(|| {
+            Embeds::new();
+            on_cleanup(move || gone.store(true, Ordering::Relaxed));
+        });
+        drop(note);
+        assert!(is_gone.load(Ordering::Relaxed), "its places for PDFs must not keep it");
     }
 }
