@@ -1,0 +1,63 @@
+# Builds what people install: the package for Fedora and the installer for Windows.
+name: Packages
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  fedora:
+    name: Fedora
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build --file packaging/fedora/Dockerfile --output packages .
+      - name: Install it on a fresh Fedora
+        run: |
+          docker run --rm --volume "$PWD/packages:/packages:ro" docker.io/library/fedora:45 sh -euc '
+            dnf install -y --setopt=install_weak_deps=False /packages/previewplusplus-*.rpm
+            ppp --version
+            previewplusplus --version
+            echo "Hello from a note" > /tmp/note.md
+            ppp search hello /tmp/note.md | grep --quiet "\"line\":1"
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora
+          path: rust/packages/previewplusplus-*.rpm
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: rust
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Rust and NSIS
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      - name: Build
+        run: packaging\windows\build.ps1
+      - name: Install, use, update and remove it
+        run: packaging\windows\try.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-looks
+          path: rust/packages/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: rust/packages/previewplusplus-*-setup.exe
+          if-no-files-found: error

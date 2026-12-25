@@ -1,0 +1,41 @@
+# A tag such as fedora-v0.4.0 builds both packages and prepares the release with them, as a draft.
+# Nobody is offered the version until the draft is published. See rust/packaging/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ["fedora-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Packages
+    uses: ./.github/workflows/packages.yml
+
+  release:
+    name: Draft
+    needs: packages
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - name: Prepare the release
+        run: |
+          version="${TAG#fedora-v}"
+          mkdir files
+          cp packages/fedora/*.rpm packages/windows/*-setup.exe files/
+          cd files
+          # The names have to match the tag, or installed apps never find them.
+          ls previewplusplus-"$version"-*.x86_64.rpm previewplusplus-"$version"-x86_64-setup.exe
+          sha256sum -- * > SHA256SUMS
+          gh release create "$TAG" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Preview++ $version for Windows and Fedora 45" --notes-file ../rust/packaging/RELEASE_NOTES.md

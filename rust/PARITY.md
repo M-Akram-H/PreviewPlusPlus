@@ -1,13 +1,17 @@
 # How far the port is
 
-Preview++ for Fedora is meant to be the same app as the one for macOS: the same design, the same
-names, the same behaviour, written in Rust. This list compares the two, part by part. It is the place
+Preview++ for Windows and Linux is meant to be the same app as
+[the one for macOS](https://github.com/CptChangotra/PreviewPlusPlus): the same design, the same names, the
+same behaviour, written in Rust. This list compares the two, part by part. It is the place
 to look before calling something finished, and to tick off what gets done.
 
 - **Same**: carried over from the Swift source and compared with it.
 - **Works**: does its job, but has not been compared in detail yet.
 - **Partly**: works, but something named here is missing.
 - **Missing**: there is nothing yet.
+
+The Swift files named here are in the repository of the macOS app. The last look at it was on 25 December
+2026, at commit [`972ad58`](https://github.com/CptChangotra/PreviewPlusPlus/commit/972ad58).
 
 ## The window
 
@@ -94,7 +98,7 @@ to look before calling something finished, and to tick off what gets done.
 
 What only exists on a Mac, and what takes its place:
 
-| On macOS | On Fedora |
+| On macOS | Here |
 | :--- | :--- |
 | ⌘, ⌥, ⌃⌘X | Ctrl, Alt, Alt+Shift+X |
 | Shortcuts that browsers keep for themselves | a second one with Alt, shown in the browser version only |
@@ -103,7 +107,7 @@ What only exists on a Mac, and what takes its place:
 | SF Symbols | icons that show the same, drawn anew, because Apple's are for Apple's systems only |
 | San Francisco, New York | Adwaita Sans, and the system's serif font |
 | The system's accent colour in links | a quiet blue |
-| Reveal in Finder | Show in Files, or Download in a browser |
+| Reveal in Finder | Show in Files or in Explorer, or Download in a browser |
 | ⌥⌘←/→, taken by other uses of Ctrl+Alt | Alt+Shift+←/→ |
 
 ## Decided differently
@@ -142,13 +146,15 @@ Books:
   are marked as well.
 
 Pictures:
-- HEIC needs a decoder from RPM Fusion, `libheif-freeworld`. Without it the app says so.
+- HEIC needs a decoder: `libheif-freeworld` from RPM Fusion on Fedora, the “HEIF Image Extensions” on
+  Windows. Without it the app says so.
 - Text in SVG pictures is not recognised.
 
 Files from elsewhere:
 - The desktop app opens dropped PDFs where they lie. Other kinds are copied into the workspace. A
   browser copies everything, because it is never told where a file comes from.
 - There is no “Share…”, and copied files can be pasted into other programs in the desktop app only.
+- On Windows, files cannot be dragged from the app's list into other programs. Copying them works.
 
 ## Not there
 
@@ -158,6 +164,6 @@ Files from elsewhere:
 
 ## Only here
 
-The library of formulas and the checker, text recognition from the menu, updates from inside the app, a
+The code editor for any language, the library of formulas and the checker, text recognition from the menu, updates from inside the app, a
 switch in the settings that opens new windows in Solo without the countdown, rectangles, ellipses, lines
 and arrows as tools of their own, the choice between light and dark, and the version for the browser.

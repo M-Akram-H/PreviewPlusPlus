@@ -4,8 +4,9 @@ Read and annotate PDFs, and write linked notes next to them. Preview++ opens a f
 Markdown notes, EPUB books, rich text and pictures as one workspace. Everything stays on your computer
 and works without an internet connection.
 
-This is Preview++ for **Fedora 45** and for the **browser**, written in Rust. The macOS app is in the
-[folder above](../README.md).
+This is Preview++ for **Windows**, **Fedora 45** and the **browser**, written in Rust. The original is a
+[native app for macOS](https://github.com/CptChangotra/PreviewPlusPlus). What it can do is in the
+[README of the project](../README.md), how to run and build it is in this one.
 
 ## In the browser, with Docker Compose
 
@@ -41,9 +42,30 @@ Copy `.env.example` to `.env`, change it, and run `docker compose up --detach` a
 The app refuses to start when other computers could reach it without a password. The connection
 itself is not encrypted, so put a web server with HTTPS in front before opening it to the internet.
 
-## On the desktop, on Fedora 45
+## On Windows 10 and 11
 
-This builds a package inside a container, so no compiler is needed on your computer:
+Download the installer from the [newest release](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest)
+and open it. It puts the app into `%LOCALAPPDATA%\Programs\Preview++`, for you alone, and asks what else
+you want: a shortcut on the desktop, “Open with Preview++” in the menu of files and folders, and `ppp` in
+every terminal.
+
+The app keeps its own data in `%APPDATA%\previewplusplus` and moves deleted files to the recycle bin. It
+reads scanned pages with the text recognition of Windows, in the languages that Windows has. Uninstalling
+leaves your documents and that data alone.
+
+To build the installer yourself, on Windows, you need [Rust](https://rustup.rs) with the C++ build tools and
+NSIS (`winget install NSIS.NSIS`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+```
+
+## On Fedora 45
+
+Download the package from the [newest release](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest)
+and install it with `sudo dnf install ./previewplusplus-*.rpm`.
+
+To build it yourself, all you need is Docker, because it happens inside a container:
 
 ```bash
 docker build --file packaging/fedora/Dockerfile --output packages .
@@ -64,8 +86,8 @@ space bar shows notes and books at a glance.
 
 Once a day the app asks GitHub for the list of releases, and shows a strip at the lower edge when
 there is a newer version, pre-releases included. “Download and install” does the rest: it downloads
-while you go on working, checks the file, asks for your password, and starts again with the same
-documents. If something is unsaved or unfinished, it waits for you to press “Restart and install”.
+while you go on working, checks the file, installs it, and starts again with the same documents. Fedora
+asks for your password, Windows does not need to. If something is unsaved or unfinished, it waits for you to press “Restart and install”.
 
 - **Asking right away:** the menu at the top left, File, “Check for Updates…”.
 - **While it downloads:** “Pause” and “Resume” do what they say. If the internet goes away, the
@@ -76,8 +98,8 @@ documents. If something is unsaved or unfinished, it waits for you to press “R
   you or your documents is sent.
 
 In a container, or when built from source, the app only says that there is something newer. Get the
-new source and run the command from above again. Versions 0.1.0 and 0.2.0 cannot update themselves
-yet, so the first version that can has to be installed by hand.
+new source and run the command from above again. Versions up to 0.3.3 look for updates at the project's
+old address, so the version after them has to be installed by hand, once.
 
 ## Formulas without knowing LaTeX
 
@@ -91,6 +113,21 @@ yet, so the first version that can has to be installed by hand.
 
 Notes contain ordinary LaTeX between `$` signs, so other Markdown apps show the same formulas.
 
+## Code
+
+Whatever is text and not a note opens in a small code editor: programs, scripts, configuration files, logs.
+There are colours for the common languages, and the pill at the lower edge says which one it is.
+
+- **Spacing:** the editor sees whether a file uses tabs or spaces, and how many, and goes on that way. Enter
+  keeps the indentation and adds to it where a block begins.
+- **Line ends and encoding** stay as they are, also in old files from Windows.
+- **Keys:** Tab and Shift+Tab indent, Ctrl+/ makes a comment, Ctrl+D duplicates, Alt+↑ and Alt+↓ move lines,
+  Ctrl+G goes to a line, Ctrl+F finds.
+- **New files:** “New Document…”, “Code or Text”, and a name such as `script.py`. “Save As…” and renaming can
+  change the ending.
+
+The terminal runs them: Ctrl+J, then for example `python script.py`.
+
 ## On the command line
 
 The same commands as on macOS, and `serve`. `ppp --help` lists them all.
@@ -101,9 +138,10 @@ ppp lecture.pdf notes.md -g  open them as a group of tabs
 ppp notes/ -w              open a folder as a workspace, with `-t` for this once
 ppp -n md "Week 3"         create a note here, or with `pdf` or `rtf` something else
 ppp list notes/            list the documents in a folder, as JSON
+ppp search "area" notes/   find text in all documents of a folder, as JSON
 ppp read lecture.pdf       print a document's text, as JSON
-ppp ocr scan.pdf           recognise the text of a scan (needs tesseract)
-ppp annotations a.pdf      list highlights, notes and drawings, as JSON
+ppp ocr scan.pdf           recognise the text of a scan (on Linux this needs tesseract)
+ppp annotations a.pdf      list highlights, notes and drawings, as JSON, also those in a book
 ppp serve --help           run the browser version without Docker
 ```
 
@@ -116,25 +154,26 @@ ppp serve --help           run the browser version without Docker
 - **Saving** rewrites the whole PDF, so a digital signature in it is no longer valid afterwards.
 - **Encrypted PDFs** can be read but not changed.
 - **Rich text** with tables or footnotes can be read but not changed. macOS loses them when saving.
-- **Photos in HEIC** need a decoder that Fedora does not include: `libheif-freeworld` from RPM Fusion.
+- **Photos in HEIC** need a decoder. Fedora does not include it: `libheif-freeworld` from RPM Fusion. On
+  Windows it is the “HEIF Image Extensions” from the Microsoft Store, if they are not there already.
 - **In a browser** there is no terminal, and files are copied to the server before they are opened.
+- **On Windows**, files can be copied from the app's list into the Explorer, but not dragged there.
+- **The code editor** and the version for the browser exist only here.
 - **The design** is that of the macOS app. Fonts, icons and glass effects that belong to Apple are
   replaced by similar ones, and ⌘ becomes Ctrl.
 - [PARITY.md](PARITY.md) compares both apps part by part.
-- **Windows:** the code is written with Windows in mind and compiles for it. It has not been run
-  there, and there is no installer.
 
 ## Working on the code
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together. This compiles the app and opens
-it, with test data of its own, and needs no compiler on Fedora but only Docker:
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together. On Fedora this compiles the app and
+opens it, with test data of its own, and needs no compiler but only Docker:
 
 ```bash
 ./run.sh
 ```
 
-`./run.sh --help` says what else it can do. For everything below you need Rust 1.92 or newer, a C
-compiler, and once:
+`./run.sh --help` says what else it can do. For everything below, on Linux or Windows, you need Rust 1.92 or
+newer, a C compiler, and once:
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -145,12 +184,12 @@ cargo test                       all tests that run anywhere
 cargo test -p ui                 the interface's own logic
 cargo xtask ui --debug           build the interface, quickly
 cargo run -p cli -- serve --documents documents --data target/data
-cargo run -p desktop             needs `webkit2gtk4.1-devel`
+cargo run -p desktop             on Linux this needs `webkit2gtk4.1-devel`
 cargo clippy --all-targets       hints, there should be none
 cargo fmt --all                  formatting
 ```
 
-[RELEASING.md](packaging/fedora/RELEASING.md) says how to publish a new version, so that installed
+[RELEASING.md](packaging/RELEASING.md) says how to publish a new version, so that installed
 apps find it.
 
 ## License

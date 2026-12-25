@@ -35,7 +35,7 @@ Each has one job. Arrows only point downwards: nothing in a lower row knows abou
 | | `epub` | reads books |
 | | `rtf` | reads, changes and writes rich text |
 | | `pictures` | turns TIFF and HEIC into what browsers know |
-| | `ocr` | reads scans with Tesseract |
+| | `ocr` | reads scans, with Tesseract or with Windows |
 | | `links` | which document links to which |
 | | `graph` | where the points of the graph lie and how they move |
 | | `terminal` | which character is where on a terminal |
@@ -48,7 +48,7 @@ Each has one job. Arrows only point downwards: nothing in a lower row knows abou
 | | `model` | the types that server and interface exchange |
 
 `xtask` builds the interface and collects the licenses of the libraries. `packaging` holds the Fedora
-package and the plugin for previews in GNOME's file manager. `run.sh` compiles in the same container as
+package, the installer for Windows and the plugin for previews in GNOME's file manager. `run.sh` compiles in the same container as
 the package and opens the app from `target`.
 
 ## Inside the interface
@@ -74,7 +74,27 @@ the package and opens the app from `target`.
 MathJax and Mermaid, so that notes look the same offline.
 
 Most files name the Swift file they were carried over from, as in “Swift: TopTabBarView.swift”.
+They are in the [repository of the macOS app](https://github.com/CptChangotra/PreviewPlusPlus/tree/main/Sources).
 [PARITY.md](PARITY.md) lists what is still missing.
+
+## Two systems
+
+Linux and Windows run the same code. Where they differ, there is one file for each behind the same
+functions:
+
+| | Linux | Windows |
+| :--- | :--- | :--- |
+| The web view | WebKitGTK | WebView2, a part of Windows |
+| `desktop/src/files` | GTK's clipboard and list of apps, the file manager over D-Bus | the clipboard, apps and dialogs of Explorer |
+| `ocr` | Tesseract | Windows' text recognition |
+| `pictures`, for HEIC | the programs of libheif | Windows' decoders |
+| `shell` | the login shell | PowerShell |
+| `update/src/install` | `dnf` | the installer, which asks nothing |
+| `packaging` | an RPM for everybody on the computer | an installer for one user |
+
+Paths have `/` in the interface and in the database on both systems, `library::path_text` sees to that.
+Only what the system itself gets to see has `\`. Windows locks a program while it runs, so the installer
+moves the old one out of the way and deletes it the next time.
 
 ## Places and windows
 
@@ -118,6 +138,12 @@ The text on screen is always the text of the file. Formatting only adds to it, o
 What cannot be drawn on the page itself, such as an embedded note, is asked from the server once and
 kept.
 
+**Code** goes through the same editor, without the parts of a note. `ui/src/notes/code` decides what
+Tab, Enter, brackets and comments do: plain functions from a text to a change, with tests. `editor/code.rs`
+connects them to the keys. `crates/highlight` knows the languages, each described in `languages`.
+`notes/envelope.rs` takes line ends off a file before it is edited and puts them back, and
+`library/src/encoding.rs` does the same for the encoding.
+
 ## Other documents
 
 - **Books** are shown chapter by chapter in a frame. Scripts in a book never run: its pages carry a
@@ -156,7 +182,7 @@ updating MathJax.
 | `schedule` | once a day, also when the app is started ten times |
 | `folder`, `download` | fetches a package to a folder only the user can open, and checks it |
 | `patience` | how long a download waits before it tries to go on without a connection |
-| `install` | which kind of installation this is, and how `dnf` replaces it |
+| `install` | which kind of installation this is, and how `dnf` or the installer replaces it |
 | `updater` | the step an update has come to. Everything goes through it |
 
 A download can be paused, and waits by itself when the connection is lost. What has arrived stays, and

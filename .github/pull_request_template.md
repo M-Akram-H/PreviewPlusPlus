@@ -1,22 +1,20 @@
 ## Summary
-<!-- Briefly describe what this PR does. -->
+<!-- What does this change do? -->
 
-## How This Makes the User's Life Easier
-<!-- Explain the real-world user benefit or friction removed. -->
+## How it makes the user's life easier
+<!-- What was in the way before, and how is it better now? -->
 
-## Before & After (Photo or Video)
-<!-- Required for any user-facing change. Paste screenshots or screen recordings below. -->
+## Before and after
+<!-- Screenshots or a recording, for everything one can see. -->
 | Before | After |
 | --- | --- |
 | | |
 
-## Architectural Change Rationale (if applicable)
-<!-- If this PR changes module boundaries, SQLite schema, concurrency, or adds a custom fallback over an Apple framework, explain why this specific change was needed. -->
+## Changes to the structure, if any
+<!-- A new crate, dependency or migration: why was it needed? -->
 
-## Testing & Pre-Review Checklist
-- [ ] Checked baseline tests beforehand
-- [ ] Added/updated `XCTest` coverage for new behavior and regressions
-- [ ] Ran `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test` after final edit (all passing)
-- [ ] Ran `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build -c release` after final edit
-- [ ] Manually verified interactive UI flows (Light/Dark mode, Reduce Transparency, Increase Contrast, split panes, undo/redo)
+## Checklist
+- [ ] New behaviour and its surroundings have tests
+- [ ] `cargo fmt --all --check`, `cargo clippy --all-targets`, `cargo test` and `cargo test -p ui -p desktop` pass
+- [ ] Tried in the running app on: <!-- Windows, Fedora, browser -->
 - [ ] Read [CONTRIBUTING.md](../CONTRIBUTING.md) and [AGENTS.md](../AGENTS.md)

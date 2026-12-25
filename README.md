@@ -1,273 +1,144 @@
 <p align="center">
-  <img src="resources/icon/dark/AppIcon-dark.iconset/icon_128x128@2x.png" alt="Preview++ dark-mode app icon" width="128" height="128" />
+  <img src="rust/crates/ui/public/icon.png" alt="Preview++ icon" width="128" height="128" />
 </p>
 
-<h1 align="center">Preview++</h1>
+<h1 align="center">Preview++ for Windows and Linux</h1>
 
 <p align="center">
-  <strong>What if Apple Preview and Obsidian had a kid? Preview++.</strong>
-</p>
-
-<p align="center">
-  Annotate slides on the left, write Markdown, LaTeX or Mermaid notes on the right. <strong>No app switching.</strong><br />
-  Reads EPUBs and images too. Remembers every course and the files you had open.<br />
-  Love <strong>agents</strong>? There's a CLI: <code>ppp</code>.<br />
-  Fully <strong>native</strong>. Built in <strong>Swift 6</strong>. Less juggling, more studying.
+  <strong>Annotate slides on the left, write Markdown, LaTeX or Mermaid notes on the right.</strong><br />
+  Reads EPUBs and images too, edits code, and has a terminal beside your files.<br />
+  Written in <strong>Rust</strong>. Everything stays on your computer and works offline.
 </p>
 
 <p align="center">
-  <a href="https://github.com/CptChangotra/PreviewPlusPlus/actions/workflows/ci.yml"><img src="https://github.com/CptChangotra/PreviewPlusPlus/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/M-Akram-H/PreviewPlusPlus-Rust/actions/workflows/ci.yml"><img src="https://github.com/M-Akram-H/PreviewPlusPlus-Rust/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later" /></a>
-  <a href="#fedora-45"><img src="https://img.shields.io/badge/Fedora-45-51A2DA" alt="Fedora 45" /></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-lightgrey" alt="macOS 26+" />
-  <img src="https://img.shields.io/badge/Swift-6.2-orange" alt="Swift 6" />
+  <img src="https://img.shields.io/badge/Windows-10%20and%2011-0078D4" alt="Windows 10 and 11" />
+  <img src="https://img.shields.io/badge/Fedora-45-51A2DA" alt="Fedora 45" />
 </p>
+
+> [!NOTE]
+> **On a Mac?** The original Preview++ is a native macOS app by Vaasu Changotra:
+> [CptChangotra/PreviewPlusPlus](https://github.com/CptChangotra/PreviewPlusPlus). This repository is its
+> Rust port for Windows and Linux, maintained by [M-Akram-HL](https://github.com/M-Akram-H).
 
 <p align="center">
-  <a href="https://cptchangotra.github.io/PreviewPlusPlus/"><strong>Visit the Preview++ Website →</strong></a>
+  <img src="screenshots/notes.png" alt="A PDF with highlights beside a Markdown note with formulas" width="100%" />
 </p>
 
-## Quick Install
+## Install
+
+### Windows 10 and 11
+
+Download `previewplusplus-…-x86_64-setup.exe` from the [newest release](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest)
+and open it. It installs for you alone, so it needs no administrator.
+
+The installer isn't signed, so Windows may say that it “protected your PC”. Choose **More info**, then
+**Run anyway**.
 
 ### Fedora 45
 
+Download `previewplusplus-….fc45.x86_64.rpm` from the [newest release](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest), then:
+
 ```bash
-sudo dnf install https://github.com/M-Akram-H/PreviewPlusPlus/releases/download/fedora-v0.3.3/previewplusplus-0.3.3-1.fc45.x86_64.rpm
+sudo dnf install ./previewplusplus-*.fc45.x86_64.rpm
 ```
 
-Then open **Preview++** from your applications, or a file with `ppp lecture.pdf`. The package is for Intel and AMD computers and isn't signed, which `dnf` will mention.
+The package isn't signed either, which `dnf` will mention.
 
-### In the browser
+### In the browser, on any system
 
 With [Docker Compose](https://docs.docker.com/compose/), on your own computer:
 
 ```bash
-git clone https://github.com/M-Akram-H/PreviewPlusPlus.git
-cd PreviewPlusPlus/rust
+git clone https://github.com/M-Akram-H/PreviewPlusPlus-Rust.git
+cd PreviewPlusPlus-Rust/rust
 docker compose up --detach --build
 ```
 
-Then open <http://localhost:8080>. Your files stay in `rust/documents`, or in [any other folder you choose](rust/README.md#settings).
+Then open <http://localhost:8080>. Your files stay in `rust/documents`, or in
+[any other folder you choose](rust/README.md#settings).
 
-Both are the same app written in Rust. A few things are missing or work differently there. The rest of this page is about the macOS app; [rust/README.md](rust/README.md) covers the new version and [what differs](rust/README.md#what-differs-from-the-macos-app).
-
-### macOS
-
-Paste this in Terminal (Requires [Homebrew](https://brew.sh/)) and hit Return:
-
-```zsh
-brew trust --cask cptchangotra/tap/previewplusplus
-brew install --cask cptchangotra/tap/previewplusplus
-```
-
-See [Install](#install) for requirements, updates and building from source.
-
-## Why
-
-Apple Preview lacks Markdown notes and persistent workspaces.  
-Obsidian lacks PDF annotation, ships ~525 MiB of Electron overhead, and requires vault setup.
-
-**Preview++** does both in one native app. It opens PDFs faster than Apple Preview, at about a tenth of Obsidian's size.
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <img src="resources/readme/tour/full_feat.png" alt="Terminal, AI and CLI" width="100%" /><br />
-      <sub><strong>Terminal and agents</strong> — Work with coding agents beside your files.</sub>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <img src="resources/pip_full.png" alt="Hover over & Picture-in-Picture to save context switches" width="100%" /><br />
-      <sub><strong>Hover and Picture in Picture</strong> — Check another file without leaving this one.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <img src="resources/readme/tour/tab-switcher.webp" alt="Ctrl+Tab Switcher when you have too many tabs open up" width="94.5%" /><br />
-      <sub><strong>Tab switcher</strong> — Find the right tab when you have too many.</sub>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <img src="resources/readme/tour/split.webp" alt="Side-by-Side Split Panes & Subdivided Tabs" width="100%" /><br />
-      <sub><strong>Split panes</strong> — PDF on one side, notes on the other.</sub>
-    </td>
-  </tr>
-</table>
-
-## Preview++ vs. Preview vs. Obsidian
-
-| Capability / Metric | Preview++ | Apple Preview | Obsidian |
-| :--- | :---: | :---: | :---: |
-| Annotate, edit, sign & redact PDFs | ✅ | ✅ | ❌ |
-| Native Markdown, LaTeX & offline Mermaid | ✅ | ❌ | ✅ |
-| Edit PDFs side-by-side with Markdown notes | ✅ | ❌ | ❌ |
-| Built-in EPUB reader | ✅ | ❌ | ❌ |
-| Instant Solo windows (zero vault) | ✅ | ✅ | ❌ |
-| Numbered workspaces, groups & split panes | ✅ | ❌ | ✅ |
-| Native Swift 6 macOS app (no Electron) | ✅ | ✅ | ❌ |
-| Official [Raycast](https://www.raycast.com/cptchangotra/previewplusplus) integration | ✅ | ❌ | ✅ |
-| Open Source | ✅ | ❌ | ❌ | 
-| App bundle size (`du -sk`) | ~50 MiB univ. | ~7.6 MiB | ~525 MiB |
-| Cold open PDF to window (3-run median) | **~344 ms** | ~457 ms | vault required |
-| Resident memory (RSS) | **~150 MiB** | ~190 MiB | ~259 MiB |
-
-<sub>*Bundle size (`du -sk`), cold-open median (3 runs from launch to window), and RSS are local macOS measurements that vary by machine and document size.*</sub>
-
-## Install
-
-Use the [Homebrew commands](#quick-install) above, or build from source:
-
-```zsh
-./scripts/install.sh
-```
-
-- **Requires:** macOS 26.0 (Tahoe) or newer, on Apple Silicon or Intel.
-- **Signing:** Community builds are ad-hoc signed, not notarized by Apple. The Homebrew cask clears the macOS quarantine flag (`com.apple.quarantine`) for you.
-- **Updates:** From 2.1 on, Homebrew installs check at launch and update when you quit. Change this in **Settings → Updates**. On 2.0 or older, run `brew update && brew upgrade --cask previewplusplus` once.
-- **Raycast:** Jump to your workspaces and groups with the [Raycast & Tinycast extension](https://www.raycast.com/cptchangotra/previewplusplus).
+The desktop apps look for a newer version once a day and install it when you say so. More about that,
+and about building from source, is in [rust/README.md](rust/README.md).
 
 ## Features
 
 ### Workspace
 - **Solo windows or workspaces**: Open one file on its own, or keep each course in a numbered workspace with groups.
-- **Split panes**: Drag a tab to the side of a document, or press `⌘\`. Three or four fit on a wide screen.
-- **Find anything**: Quick Open (`⌘T`), search inside every file (`⌘⇧F`), hold `⌘` over a file to preview it.
-- **Finder previews**: Press space on a Markdown file or an EPUB in Finder. Notes show formatted, with math and diagrams. Books show their cover, title, author and first chapter. Open Preview++ once after installing to turn this on.
-- **Terminal (`⌘J`)**: Your own shell below or beside the document, with `ppp` ready for coding agents.
-- **Picture in Picture (`⌃⌘P`)**: Float any document while you work elsewhere.
-- **Picks up where you left off**: `⌘⇧T` reopens closed tabs and windows, even after a restart.
+- **Split panes**: Drag a tab to the side of a document, or press `Ctrl+\`.
+- **Find anything**: Quick Open (`Ctrl+T`), search inside every file (`Ctrl+Shift+F`), hold `Ctrl` over a file to preview it.
+- **Terminal (`Ctrl+J`)**: Your own shell below or beside the document, with `ppp` ready for coding agents.
+- **Picture in Picture (`Alt+Shift+P`)**: Float any document while you work elsewhere.
+- **Picks up where you left off**: `Ctrl+Shift+T` reopens closed tabs and windows, even after a restart.
 
 ### PDF
 - **Annotate**: Highlights, notes, text boxes, ink, shapes, images and signatures, all with undo.
 - **Edit pages**: Merge, reorder, rotate or delete pages, or add blank, ruled and grid ones.
+- **Look before you jump**: Hold `Ctrl` over a link in a PDF to see where it leads.
 - **True redaction**: Exports a copy with the marked content actually removed. The original stays untouched.
-- **Search scans**: On-device OCR finds text in scanned PDFs and images.
+- **Search scans**: Finds text in scanned PDFs and images, on your computer.
 
 ### Notes
 - **Markdown and LaTeX**: Live editor with slash commands. Math, tables and images show up right where you write them.
-- **Math autocomplete**: Type `\frac`, or plain English such as `/belongs to`, and pick from the list. `Tab` jumps from blank to blank, and the finished equation appears below.
-- **Vim motions**: Modes, counts, text objects and `.` in notes, text, RTF and JSON files, with a cursor in your workspace's colour. Off by default, like line numbers: **Settings → Markdown**.
-- **Works offline**: [MathJax](https://www.mathjax.org/) ([Apache-2.0](Sources/PreviewMarkdown/Resources/MathJax-LICENSE.txt)) math, [Mermaid](https://mermaid.js.org/) ([MIT](Sources/PreviewMarkdown/Resources/Mermaid-LICENSE.txt)) diagrams and embedded PDFs.
-- **Linked notes**: `[[wikilinks]]` with file suggestions at the cursor, backlinks, `#tags` and a knowledge graph (`⌘⌥⇧G`).
-- **Copy with Source (`⌃⌘C`)**: Paste a quote into a note with a link back to its page or chapter.
+- **Formulas without knowing LaTeX**: Pick from about 850 symbols, or type a word such as `/fraction`. Mistakes are explained, mostly with a button that corrects them.
+- **Vim motions**: Modes, counts, text objects and `.`. Off by default: **Settings → Markdown**.
+- **Linked notes**: `[[wikilinks]]` with suggestions, backlinks, `#tags` and a knowledge graph (`Ctrl+Alt+Shift+G`).
+- **Copy with Source (`Alt+Shift+C`)**: Paste a quote into a note with a link back to its page, or to the passage in a book.
+
+### Code
+- **A small editor for any language**: Python, Rust, JavaScript, C, shell scripts, configuration files and whatever else is text open in colour, with line numbers.
+- **Spacing as the file has it**: Tabs or spaces, line ends and encoding are recognised and kept.
+- **The handy things**: Indent (`Tab`), comment (`Ctrl+/`), duplicate (`Ctrl+D`) and move lines (`Alt+↑`/`Alt+↓`), matching brackets, go to a line (`Ctrl+G`).
+
+<p align="center">
+  <img src="screenshots/code.png" alt="A Python script in the code editor" width="100%" />
+</p>
 
 ### And more
 - **EPUBs and images**: Read and view them in the same window. Books can't run scripts or go online.
 - **Status tags**: Mark files `todo`, `doing` or `done`.
 - **Ask ChatGPT, Claude or Gemini**: Copies your document's text and opens the site. No API key, and nothing is sent until you paste. Can be turned off in **Settings**.
 
+Press `Ctrl+K` for the list of all shortcuts, with a search. In a browser some of them have other keys,
+because browsers keep a few for themselves.
+
 ## `ppp` CLI
 
-`ppp` ships inside `Preview++.app` and is symlinked automatically on install:
+`ppp` comes with the app, on Windows if you leave its box ticked in the installer.
 
-```zsh
-ppp                                      # Launch Preview++
-ppp <file> [<file2> ...]                 # Open one or more files in one Solo window
-ppp list [folder]                        # List supported files as JSON
-ppp read <file>                          # Read document text as JSON
-ppp ocr <file>                           # Recognize text in a PDF or image as JSON
-ppp annotations <file>                   # List PDF annotations as JSON
-ppp <file>... -g [-t] [-<workspace>]     # Open files as an (optionally temporary) group, standalone or in a workspace
-ppp [<dir>] -w [-t]                      # Open current or given directory as a persistent (-w) or temporary (-w -t) workspace
-ppp --workspace-id <uuid> [--new-window] # Open an existing saved workspace by ID
-ppp --group-id <uuid> [--new-window]     # Open an existing saved group by ID
-ppp -n pdf [name]                        # Create a new PDF here (opens background picker)
-ppp -n md [name]                         # Create a new Markdown note here
-ppp --zsh-completion                     # Print the Zsh completion function
-ppp -h | --help                          # Show CLI help
+```text
+ppp                                      Open Preview++
+ppp <file> [<file2> ...]                 Open files in one Solo window
+ppp <folder> -w [-t]                     Open a folder as a workspace, with -t for this once
+ppp <file>... -g [-t] [-<workspace>]     Open files as a group, on its own or in a workspace
+ppp -n md [name]                         Create a note here, or with pdf or rtf something else
+ppp list [folder]                        List documents as JSON
+ppp search <text> [folder] [--ocr]       Find text in a folder's files as JSON
+ppp read <file>                          Print a document's text as JSON
+ppp ocr <file>                           Recognize text in a PDF or image as JSON
+ppp annotations <file>                   List PDF annotations or book highlights as JSON
+ppp --help                               Show everything
 ```
 
 <details>
-<summary><strong>Zsh completion</strong></summary>
+<summary><strong>Search and highlights for scripts and agents</strong></summary>
 
-The source installer adds completions automatically. Generate them for a cask or manual install:
+`ppp search "spaced repetition" ~/Notes` searches the files `ppp list` shows, up to 8 folder levels deep.
+Give it one file to search only that file. Letter case is ignored, and words match across a line break.
 
-```zsh
-mkdir -p ~/.local/share/zsh/site-functions
-ppp --zsh-completion > ~/.local/share/zsh/site-functions/_ppp
+```json
+{"matches":[{"chapter":3,"kind":"epub","path":"/home/me/Notes/Learning.epub","snippet":"…"}],"needsOCR":{"images":2,"pdfPages":0},"truncated":false,"unreadable":[]}
 ```
 
-Add the completion directory to `fpath` in `~/.zshrc` before `compinit` or before sourcing `zsh-autocomplete`. With `zsh-autosuggestions`, set `ZSH_AUTOSUGGEST_STRATEGY=(history completion)`. [Autocomplete setup](https://github.com/marlonrichert/zsh-autocomplete#installation--setup) · [Autosuggestions setup](https://github.com/zsh-users/zsh-autosuggestions#suggestion-strategy)
+- A match has a `page` in a PDF, a `chapter` in a book, or a `line` in a text file. They start at 1 and are the numbers in the app's `#page=`, `#chapter=` and `#line=` links. A `chapter` counts the book's files in reading order, so it can differ from the printed number. For rich text, a `line` is a paragraph. A match in an image has no number.
+- Up to 100 matches are listed. `truncated` is `true` when there are more, so search a smaller folder or a longer phrase.
+- `needsOCR` counts the images and the PDF pages without text that were skipped. Blank pages count too. `--ocr` reads them, which is slower.
+- `unreadable` lists the files and folders that couldn't be searched, with the reason. They are also reported on stderr, and the exit code stays 0.
 
-</details>
-
-## Keyboard Shortcuts
-
-Press `⌘K` or choose **Help → Keyboard Shortcuts** to open the searchable shortcut guide.
-
-Edits autosave automatically across documents.
-
-<details>
-<summary><strong>Full shortcut reference</strong></summary>
-
-### Windows, Tabs & Navigation
-| Shortcut | Action |
-| --- | --- |
-| `⌘N` | New Window (with 5s workspace switcher) |
-| `⌘⇧N` | New Solo Window |
-| `⌘⌥N` | New Document (`.md` or `.pdf`) |
-| `⌘O` / `⌘⇧O` | Open File / Open Workspace Folder |
-| `⌘T` | Quick Open in New Tab (`⌫` switches to Mac-wide search) |
-| `⌘W` | Close Active Tab *(closes Solo window on last tab; closes window if empty)* |
-| `⌘⇧T` | Reopen Closed Tab or Closed Window |
-| `⌘P` | Print… |
-| `⌘⇧E` | Export a PDF document as PDF… |
-| `⌘1`–`⌘9` | Switch to Tab 1–9 |
-| `⌃Tab` / `⌃⇧Tab` | Open Tab Switcher (Next / Previous Tab) |
-| `W` / `S` in the Tab Switcher | Close the Highlighted Tab / Open It in a Split Pane |
-| `⌃⇧←` / `⌃⇧→` | Move Active Tab or Split Group Left / Right |
-| `⌘←` / `⌘→` *(also `⌘ö` / `⌘ä`)* | Navigate Back / Forward (per-tab page, chapter & section history) |
-| `⌘\` / `⌘⇧\` | Split Focused Pane / Close Focused Split Pane |
-| `⌃⌘G` | New Group from Current Context |
-| `⌘⇧1` / `⌘⇧2` / `⌘⇧3` | Tag Active Document as `todo` / `doing` / `done` |
-| `⌘B` / `⌘⌥B` | Toggle Left Island / Right Island (tools or terminal) |
-| `⌥1`–`⌥5` | Switch Left Island Space (Files, Pages Grid, Highlights & Notes, Table of Sections, Vertical Tabs) |
-| `⌘⌥⇧G` | Open Workspace Knowledge Graph |
-| `⌘J` / `⌥⌘J` / `⌥⌘T` | Terminal at the Bottom / Terminal on the Right / New Terminal Tab |
-| `⌃⌘P` | Picture in Picture |
-
-### Zoom, Find, Undo & Sidebar File Ops
-| Shortcut | Action |
-| --- | --- |
-| `⌘+` / `⌘-` | Zoom In / Zoom Out (Markdown text size too) |
-| `⌘0` / `⌘⌥W` | Zoom to Fit Width (100% in Markdown & EPUB) |
-| `⌘⌥0` / `⌘⌥H` | Fit Height |
-| `⌘L` / `⌘R` | Rotate Left / Rotate Right (PDF & Image) |
-| `⌘F` / `⌘G` / `⌘⇧G` | Find / Find Next / Find Previous |
-| `⌘⇧F` | Find in Workspace. Filter by format, select with ↑/↓, open with Return or use ⌘Return for a new tab |
-| `⌃⌘C` | Copy a PDF or EPUB selection or the selected search result as Markdown with its source |
-| `⌘Z` / `⌘⇧Z` | Undo / Redo (Markdown editor, PDF annotations/pages & Trash) |
-| `↩` | Open Selected File in Sidebar |
-| `⌃⌘N` / `⌘D` / `⌘⌫` | New Folder / Duplicate / Move Selected Sidebar Items to Trash |
-| `⌘C` / `⌘V` | Copy / Paste Selected Sidebar Files (Finder compatible) |
-| `⌥⌘C` / `⌥⌘R` | Copy Path / Reveal in Finder |
-
-### PDF Studio
-| Shortcut | Action |
-| --- | --- |
-| `⌘↑` / `⌘↓` | Previous / Next PDF Page *(or EPUB Chapter)* |
-| `←` / `→` | Previous / Next PDF Page |
-| `↑` / `↓` | Scroll up / down in continuous layouts, previous / next page in paginated layouts |
-| `⌘⌥←` / `⌘⌥→` | Change View: single, continuous, two pages, two pages continuous *(or Previous / Next EPUB Chapter)* |
-| `⌃⌘⇧D` | Toggle Dark PDF Pages (this tab only) |
-| `⌘⇧H` / `⌘⇧U` / `⌘⇧X` | Highlight / Underline / Strikethrough |
-| `⌘⇧M` / `⌃⌘T` / `⌘⇧D` | Sticky Note / Text Box / Freehand Ink |
-| `⌃E` / `⌘⇧R` | Eraser / Mark Redaction |
-| `⌘⌥G` / `⌘⇧I` | Sign PDF / Insert Image onto Page |
-| `⌘⌥L` / `⌘⌥R` | Rotate Selected PDF Image Left / Right |
-| `⌥↑` / `⌥↓` | Cycle Active Annotation Color |
-| `⌘⌥2` / `⌘⌥3` | Insert Ruled / Grid Study Page |
-| `⌘⌥S` / `⌘⌥M` | Slide In Pages from PDF / Merge PDF… |
-| `⌘⌥⌫` | Delete Current PDF Page |
-| `Esc` | Disarm Active Tool / Close Popover / Stay Solo |
-
-### Markdown Editor
-| Shortcut | Action |
-| --- | --- |
-| `⌘⌥←` / `⌘⌥→` *(or `⌘⇧P`)* | Switch Edit / Read Only |
-| `⌘⌥⇧F` | Auto-Format Document |
-| `⌘⇧B` / `⌘I` / `⌘⇧C` | Bold / Italic / Inline Code |
-| `⌘⇧L` / `⌘⇧K` | Insert Checklist (`- [ ] `) / Table |
-| `↑` / `↓`, then `↩` or `⇥` | Pick a Suggestion (math, `[[` links and `/` commands). `Esc` closes the list |
-| `⇥` / `⇧⇥` in an equation | Next / Previous Blank |
+`ppp annotations <book.epub>` lists the highlights and notes you made in Preview++, each with its
+`chapter`, `type`, `text` and `note`. They belong to the place where you opened the book, so a book moved
+outside of the app has an empty list.
 
 </details>
 
@@ -275,18 +146,13 @@ Edits autosave automatically across documents.
 
 Free and open source. Fork it, fix it, open a pull request. You'll be helping students study better.
 
-Big thank you to [Eugene Moy](https://github.com/wushugene) and [Akram](https://github.com/M-Akram-H) for being the first contributors to this repo!
+[CONTRIBUTING.md](CONTRIBUTING.md) has the guidelines, [rust/ARCHITECTURE.md](rust/ARCHITECTURE.md) explains
+how the parts fit together, and [AGENTS.md](AGENTS.md) has the rules for coding agents.
 
-Preview++ is a modular Swift 6 package built on Apple's own frameworks. [Architecture.md](Architecture.md) has the module map and technical decisions, [CONTRIBUTING.md](CONTRIBUTING.md) the PR guidelines, and [AGENTS.md](AGENTS.md) the rules for coding agents.
-
-```zsh
-swift build -c release
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
-```
+Ideas and bugs of the macOS app belong in [its own repository](https://github.com/CptChangotra/PreviewPlusPlus).
 
 ## License
 
-- **v2.0 and later:** Licensed under [GPL-3.0-or-later](LICENSE).
-- **Up to v1.4.0 (Build 4):** These versions, up to commit [`f602116`](https://github.com/CptChangotra/PreviewPlusPlus/commit/f602116e50704c6548a982181608a66ae923d9cb), remain under the MIT License.
-- **Trademarks:** The Preview++ name, logo, and app icon are reserved. See [TRADEMARKS.md](TRADEMARKS.md).
-- **Third-party libraries:** Includes `swift-markdown` (Apache 2.0). See [NOTICE.md](NOTICE.md).
+[GPL-3.0-or-later](LICENSE), like the original. The Preview++ name, logo and app icon belong to Vaasu
+Changotra and are reserved, see [TRADEMARKS.md](TRADEMARKS.md). What the app contains from others is in
+[rust/NOTICE.txt](rust/NOTICE.txt).
