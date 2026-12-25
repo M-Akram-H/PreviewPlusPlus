@@ -147,6 +147,12 @@ pub fn pointer(event: &web_sys::MouseEvent) -> (f64, f64) {
     (f64::from(event.client_x()), f64::from(event.client_y()))
 }
 
+/// Where the pointer is in an element, counted from its upper left corner.
+pub fn pointer_in(element: &web_sys::Element, event: &web_sys::MouseEvent) -> (f64, f64) {
+    let (bounds, (x, y)) = (element.get_bounding_client_rect(), pointer(event));
+    (x - bounds.left(), y - bounds.top())
+}
+
 /// Asks the user for files of their computer, then runs `chosen` with them.
 pub fn choose_files(accept: &str, chosen: impl FnOnce(Vec<web_sys::File>) + 'static) {
     let Some(field) =

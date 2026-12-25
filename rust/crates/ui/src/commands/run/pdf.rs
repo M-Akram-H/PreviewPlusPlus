@@ -28,8 +28,8 @@ impl Command {
                 let is_dark = untrack(|| viewer.view.with(|view| viewer.app.has_dark_pages(view)));
                 viewer.app.update_view(viewer.pane, |view| view.dark_pages = Some(!is_dark));
             }
-            Self::ZoomIn => viewer.zoom_by(Zoom::STEP),
-            Self::ZoomOut => viewer.zoom_by(-Zoom::STEP),
+            Self::ZoomIn => viewer.zoom_by(Zoom::STEP, None),
+            Self::ZoomOut => viewer.zoom_by(-Zoom::STEP, None),
             Self::FitWidth | Self::FitWidthAlias => viewer.set_zoom(Zoom::FitWidth),
             Self::FitHeight | Self::FitHeightAlias => viewer.set_zoom(Zoom::FitPage),
             Self::ActualSize => viewer.set_zoom(Zoom::Scale(1.0)),

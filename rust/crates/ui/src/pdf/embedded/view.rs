@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     api::Project,
-    browser::{capture_pointer, copy_text, pointer},
+    browser::{capture_pointer, copy_text, pointer, pointer_in},
     state::App,
     widgets::{Glyph, Icon, PopupAt},
 };
@@ -88,7 +88,8 @@ fn Pages(embedded: Embedded) -> impl IntoView {
         if event.ctrl_key() || event.meta_key() {
             event.prevent_default();
             event.stop_propagation();
-            embedded.zoom_by(turned(event.delta_y()));
+            let at = embedded.viewport.get_untracked().map(|pages| pointer_in(&pages, &event));
+            embedded.zoom_by(turned(event.delta_y()), at);
         }
     };
     let key = move |event: ev::KeyboardEvent| {
@@ -137,9 +138,9 @@ fn ZoomRow(embedded: Embedded) -> impl IntoView {
     let nothing = Signal::derive(move || !is_ready());
     view! {
         <div class="embedded-zoom">
-            {button(Glyph::Minus, "Zoom Out", smallest, Callback::new(move |()| embedded.zoom_by(1.0 / STEP)))}
+            {button(Glyph::Minus, "Zoom Out", smallest, Callback::new(move |()| embedded.zoom_by(1.0 / STEP, None)))}
             <span aria-label="Embedded PDF Zoom">{move || format!("{}%", (scale() * 100.0).round())}</span>
-            {button(Glyph::Plus, "Zoom In", largest, Callback::new(move |()| embedded.zoom_by(STEP)))}
+            {button(Glyph::Plus, "Zoom In", largest, Callback::new(move |()| embedded.zoom_by(STEP, None)))}
             {button(Glyph::WidthArrows, "Fit", nothing, Callback::new(move |()| embedded.fit()))}
         </div>
     }

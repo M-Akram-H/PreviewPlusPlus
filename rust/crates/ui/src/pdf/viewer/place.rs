@@ -4,19 +4,34 @@ use super::Viewer;
 use crate::{browser, pdf::geometry::layout::Anchor, state::Jump};
 use leptos::prelude::*;
 use model::{pdf::PageLinkTarget, search::Place};
+use std::mem;
 
 impl Viewer {
     /// Stays at the same words when the zoom, the window or the pane changes.
     pub(super) fn keep_place(self) {
+        let is_waiting = StoredValue::new(false);
         Effect::new(move || {
             self.layout.track();
+            // Everything that changes until the pages are drawn again is one move.
+            if is_waiting.try_update_value(|is_waiting| mem::replace(is_waiting, true)) != Some(false) {
+                return;
+            }
             request_animation_frame(move || {
+                is_waiting.try_set_value(false);
                 let Some(container) = self.container.try_get_untracked().flatten() else { return };
-                let top = self.layout.with_untracked(|layout| layout.offset(self.anchor.get_value()));
-                container.set_scroll_top(top.round() as i32);
-                self.layout.with_untracked(|layout| {
-                    container.set_scroll_left(((layout.width - f64::from(container.client_width())) / 2.0) as i32);
+                let held = self.held.try_update_value(Option::take).flatten();
+                let (left, top) = self.layout.with_untracked(|layout| {
+                    held.and_then(|held| held.scroll(layout)).unwrap_or_else(|| {
+                        let middle = (layout.width - f64::from(container.client_width())) / 2.0;
+                        (middle, layout.offset(self.anchor.get_value()))
+                    })
                 });
+                container.set_scroll_left(left.round() as i32);
+                container.set_scroll_top(top.round() as i32);
+                if held.is_some() {
+                    // Now, because the next change may come before the browser tells about this one.
+                    self.scrolled();
+                }
             });
         });
     }

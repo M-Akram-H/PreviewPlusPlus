@@ -66,7 +66,8 @@ pub fn PdfView(pane: Uuid) -> impl IntoView {
             event.prevent_default();
             // Trackpads report many small steps, mouse wheels a few large ones.
             let by = (-event.delta_y() / 500.0).clamp(-0.2, 0.2);
-            viewer.zoom_by(untrack(|| viewer.zoom_factor()) * by);
+            let at = viewer.container.get_untracked().map(|pages| browser::pointer_in(&pages, &event));
+            viewer.zoom_by(untrack(|| viewer.zoom_factor()) * by, at);
         }
     };
     let cursor = Memo::new(move |_| viewer.hover.with(|hover| hover.cursor));

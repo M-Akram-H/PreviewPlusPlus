@@ -5,6 +5,7 @@ use crate::{
     api::Project,
     browser::use_size,
     pdf::geometry::{
+        held::Held,
         layout::{Anchor, Layout},
         selection::{SelectedPage, Selection, Texts, selected},
     },
@@ -38,6 +39,8 @@ pub struct Embedded {
     pub top: RwSignal<f64>,
     /// Where the reader is, whatever the size of the pages.
     anchor: StoredValue<Anchor>,
+    /// While the zoom changes.
+    held: StoredValue<Option<Held>>,
     pub texts: RwSignal<Texts>,
     asked: StoredValue<HashSet<usize>>,
     pub links: RwSignal<Vec<PageLink>>,
@@ -93,6 +96,7 @@ impl Embedded {
             layout,
             top: RwSignal::new(0.0),
             anchor: StoredValue::new(before.anchor),
+            held: StoredValue::new(None),
             asked: StoredValue::new(before.texts.keys().copied().collect()),
             texts: RwSignal::new(before.texts),
             links: RwSignal::new(before.links),
@@ -209,8 +213,30 @@ impl Embedded {
         self.layout.with(|layout| layout.scale)
     }
 
-    pub fn zoom_by(self, factor: f64) {
+    /// What is `at` a place in the view stays there, or else what is in the middle.
+    pub fn zoom_by(self, factor: f64, at: Option<(f64, f64)>) {
+        self.hold(at);
         self.zoom.set(Some(allowed(untrack(|| self.scale()) * factor)));
+    }
+
+    /// Holds on to a spot until the pages are drawn in their new size.
+    fn hold(self, at: Option<(f64, f64)>) {
+        let (false, Some(viewport)) = (self.held.with_value(Option::is_some), self.viewport.get_untracked()) else {
+            return;
+        };
+        let scroll = (f64::from(viewport.scroll_left()), f64::from(viewport.scroll_top()));
+        let (width, height) = self.size.get_untracked();
+        let at = at.unwrap_or((width / 2.0, height / 2.0));
+        self.held.set_value(self.layout.with_untracked(|layout| Held::new(layout, scroll, at)));
+        request_animation_frame(move || {
+            let held = self.held.try_update_value(Option::take).flatten();
+            let place = held.and_then(|held| self.layout.try_with_untracked(|layout| held.scroll(layout)).flatten());
+            if let (Some((left, top)), Some(viewport)) = (place, self.viewport.try_get_untracked().flatten()) {
+                viewport.set_scroll_left(left.round() as i32);
+                viewport.set_scroll_top(top.round() as i32);
+                self.scrolled();
+            }
+        });
     }
 
     pub fn fit(self) {

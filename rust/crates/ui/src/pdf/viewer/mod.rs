@@ -15,6 +15,7 @@ use super::{
     actions::LoosePicture,
     document::PdfDocument,
     geometry::{
+        held::Held,
         layout::{Anchor, BELOW_PILLS, Layout},
         selection::Selection,
         snapping::Guides,
@@ -49,6 +50,8 @@ pub struct Viewer {
     pub scrolled_at: StoredValue<f64>,
     pub layout: Memo<Layout>,
     anchor: StoredValue<Anchor>,
+    /// While the zoom changes.
+    held: StoredValue<Option<Held>>,
 
     pub tool: RwSignal<Option<Tool>>,
     pub color: RwSignal<InkColor>,
@@ -119,6 +122,7 @@ impl Viewer {
             scrolled_at: StoredValue::new(0.0),
             layout,
             anchor: StoredValue::new(start),
+            held: StoredValue::new(None),
             tool: RwSignal::new(None),
             color: app.ink_color,
             picture: RwSignal::new(None),

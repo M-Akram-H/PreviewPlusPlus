@@ -1,3 +1,4 @@
+use super::held::Held;
 use crate::{api::Project, browser::use_size, find::Find, state::App};
 use leptos::{html, prelude::*};
 use model::{
@@ -24,6 +25,8 @@ pub struct PictureDocument {
     /// Size of the room it has.
     pub room: Signal<(f64, f64)>,
     pub area: NodeRef<html::Div>,
+    /// While the zoom changes.
+    pub(super) held: StoredValue<Option<Held>>,
     /// The words in the picture, counted in its pixels.
     pub lines: RwSignal<Vec<TextLine>>,
     pub find: Find,
@@ -47,6 +50,7 @@ impl PictureDocument {
             natural: RwSignal::new((0.0, 0.0)),
             room: use_size(area),
             area,
+            held: StoredValue::new(None),
             lines: RwSignal::default(),
             find: Find::new(app),
             matches: RwSignal::default(),
@@ -73,7 +77,9 @@ impl PictureDocument {
         ((room.0 - 2.0 * MARGIN) / width.max(1.0), (room.1 - 2.0 * MARGIN) / height.max(1.0))
     }
 
-    pub fn zoom_by(self, by: f64) {
+    /// What is `at` a place in the window stays there, or else what is in the middle of the view.
+    pub fn zoom_by(self, by: f64, at: Option<(f64, f64)>) {
+        self.hold(at);
         self.set_zoom(Zoom::step(untrack(|| self.factor()), by, &[]));
     }
 

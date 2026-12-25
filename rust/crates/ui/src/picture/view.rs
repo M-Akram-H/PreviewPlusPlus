@@ -1,5 +1,6 @@
 use super::{PictureDocument, info::InfoPill, text::PictureText};
 use crate::{
+    browser,
     find::FindBar,
     state::{Jump, OpenDocument, use_app},
     widgets::{Glyph, Icon},
@@ -57,7 +58,7 @@ pub fn PictureView(pane: Uuid) -> impl IntoView {
         if event.ctrl_key() || event.meta_key() {
             event.prevent_default();
             let factor = untrack(|| picture.factor());
-            picture.zoom_by(factor * (-event.delta_y() / 500.0).clamp(-0.2, 0.2));
+            picture.zoom_by(factor * (-event.delta_y() / 500.0).clamp(-0.2, 0.2), Some(browser::pointer(&event)));
         }
     };
     view! {
