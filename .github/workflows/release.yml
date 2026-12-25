@@ -1,19 +1,32 @@
 # Builds both packages and prepares the release with them, as a draft. Nobody is offered the version until the
-# draft is published. It starts with the button “Run workflow”, or with a tag such as fedora-v0.4.0. With the
-# button, publishing the draft makes the tag. See rust/packaging/RELEASING.md.
+# draft is published. It starts with the button “Run workflow”. It must not start with a tag, because publishing
+# the draft makes one. See rust/packaging/RELEASING.md.
 name: Release
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["fedora-v*"]
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    name: Is it a new version?
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          tag="fedora-v$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::error::There is a release $tag already. Raise the version first, see rust/packaging/RELEASING.md."
+            exit 1
+          fi
+
   packages:
     name: Packages
+    needs: version
     uses: ./.github/workflows/packages.yml
 
   release:
@@ -33,9 +46,6 @@ jobs:
         run: |
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)"
           tag="fedora-v$version"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
-            echo "The tag is $GITHUB_REF_NAME, but this is version $version." && exit 1
-          fi
           mkdir files
           cp packages/fedora/*.rpm packages/windows/*-setup.exe files/
           cd files
