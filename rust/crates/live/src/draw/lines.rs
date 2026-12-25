@@ -170,7 +170,10 @@ impl Sheet<'_> {
 
     /// Adds coloured code.
     pub(super) fn colors(&mut self, range: Range<usize>, language: &str) {
-        for (span, token) in highlight::code::spans(language, &self.text[range.clone()]) {
+        let source = &self.text[range.clone()];
+        let spans =
+            if language == "mermaid" { mermaid::colors(source) } else { highlight::code::spans(language, source) };
+        for (span, token) in spans {
             self.add(range.start + span.start..range.start + span.end, Item::class(token.class()));
         }
     }

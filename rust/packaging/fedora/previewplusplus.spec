@@ -68,6 +68,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/com.previewplusplus.a
 %changelog
 * Fri Dec 25 2026 Preview++ contributors - 0.4.0-1
 - Edits code in any language, with colours, line numbers and the usual keys
+- Library of diagrams, with checks and corrections for Mermaid
 - Shows where a link in a PDF leads, and links quotes to the passage in a book
 - Finds text in all documents of a folder with "ppp search"
 - Looks for updates at the new address of the project

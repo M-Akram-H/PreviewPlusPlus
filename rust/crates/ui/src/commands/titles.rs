@@ -123,6 +123,7 @@ impl Command {
             Self::InsertTable => "Insert Table",
             Self::InsertLink => "Insert Link",
             Self::FormulaLibrary => "Formulas and Symbols",
+            Self::DiagramLibrary => "Diagrams",
             Self::Underline => "Underline",
             Self::ShowFonts => "Show Fonts",
             Self::TextColor => "Text Color…",
@@ -202,6 +203,7 @@ impl Command {
             Self::GraphView => Glyph::Graph,
             Self::PictureInPicture => Glyph::Float,
             Self::FormulaLibrary => Glyph::Sum,
+            Self::DiagramLibrary => Glyph::Flow,
             _ => Glyph::Document,
         }
     }

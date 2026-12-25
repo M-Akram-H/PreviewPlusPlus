@@ -87,7 +87,12 @@ impl Command {
                     app.set_tag(path, next);
                 }
             }
-            Self::FormulaLibrary => app.change_settings(|settings| settings.notes.formula_library ^= true),
+            Self::FormulaLibrary => app.change_settings(|settings| {
+                settings.notes.show_formula_library(!settings.notes.formula_library);
+            }),
+            Self::DiagramLibrary => app.change_settings(|settings| {
+                settings.notes.show_diagram_library(!settings.notes.diagram_library);
+            }),
             _ => return false,
         }
         true

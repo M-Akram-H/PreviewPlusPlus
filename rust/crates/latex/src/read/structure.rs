@@ -2,11 +2,9 @@
 //!
 //! Everything after it can rely on these pairs, also in a formula that is broken somewhere.
 
-use super::{
-    problem::Problem,
-    token::{Token, token},
-};
+use super::token::{Token, token};
 use crate::knowledge::{self, Type};
+use advice::Problem;
 use std::{collections::HashMap, ops::Range};
 
 #[derive(Debug, Default)]

@@ -1,0 +1,34 @@
+@ stateDiagram-v2
+
+# States
+* next state; transition; change; goes to; arrow
+  {here:First} --> {new:Second}: event
+* start state; start; begin; initial; first
+  [*] --> {new:First}
+* end state; end; final; stop; last; finish
+  {here:Last} --> [*]
+* state with a description; description; longer name; label
+  state "What happens here" as {new:busy}
+  {here:First} --> {new:busy}
+* back to itself; self; stays; again; repeat
+  {here:First} --> {here:First}: again
+
+# Structure
+* states in a state; composite; nested; inside; group; sub states
+  state {new:Working} {
+      [*] --> {new:Reading}
+      {new:Reading} --> {new:Writing}
+  }
+* choice of states; choice; if; condition; decision; diamond
+  state {new:check} <<choice>>
+  {here:First} --> {new:check}
+  {new:check} --> {new:Good}: yes
+  {new:check} --> {new:Bad}: no
+* states at the same time; fork; join; parallel; both
+  state {new:split} <<fork>>
+  {here:First} --> {new:split}
+  {new:split} --> {new:One}
+  {new:split} --> {new:Other}
+* note at a state; note; comment; remark
+  {here:First}
+  note right of {here:First} : Remark

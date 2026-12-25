@@ -4,7 +4,8 @@ use crate::notes::{
     editing::Change,
     typing::{BLOCKS, Block},
 };
-use latex::library::{Found, Item, Template, search};
+use latex::library::{Found, Template, search};
+use mermaid::{diagram_at, library::Item};
 use model::{
     document::DocumentKind,
     file::{FileNode, file_name, file_stem, parent_of},
@@ -13,6 +14,8 @@ use std::ops::Range;
 
 const MAX_LINKS: usize = 8;
 const MAX_FORMULAS: usize = 40;
+/// Formulas follow after them.
+const MAX_DIAGRAMS: usize = 6;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Suggestion {
@@ -29,6 +32,10 @@ pub enum Action {
     /// `query` is what was typed to find it.
     Formula {
         template: String,
+        query: Range<usize>,
+    },
+    Diagram {
+        item: &'static mermaid::library::Item,
         query: Range<usize>,
     },
     /// Its size is still to be asked for.
@@ -77,6 +84,43 @@ pub fn blocks(query: &str, range: Range<usize>) -> Vec<Suggestion> {
     matching.map(suggest).collect()
 }
 
+/// Whole diagrams, for the start of a line among words.
+pub fn diagrams(query: &str, range: Range<usize>) -> Vec<Suggestion> {
+    // Without a word, everything would be offered.
+    let found = mermaid::library::search(query, None).into_iter().filter(|item| item.is_whole());
+    found.take(MAX_DIAGRAMS).map(|item| diagram(item, &range)).collect()
+}
+
+/// The building blocks that fit into the diagram around `query`.
+pub fn parts_of_diagram(text: &str, query: &str, range: Range<usize>) -> Vec<Suggestion> {
+    let kind = diagram_at(text, range.start).and_then(|diagram| {
+        // The query itself is no part of it.
+        let mut source = text[diagram.content.clone()].to_owned();
+        source.replace_range(range.start - diagram.content.start..range.end - diagram.content.start, "");
+        mermaid::read(&source).kind
+    });
+    if !query.is_empty() {
+        let found = mermaid::library::search(query, kind);
+        return found.into_iter().take(MAX_FORMULAS).map(|item| diagram(item, &range)).collect();
+    }
+    // All of them, or everything one can start with.
+    let fits =
+        |item: &&Item| if kind.is_some() { Some(item.kind()) == kind && !item.is_whole() } else { item.is_whole() };
+    mermaid::library::items().filter(fits).map(|item| diagram(item, &range)).collect()
+}
+
+fn diagram(item: &'static Item, query: &Range<usize>) -> Suggestion {
+    let example = item.example();
+    // What it looks like, without the line that every diagram of its kind starts with.
+    let line = example.lines().nth(usize::from(!item.is_whole())).unwrap_or_default();
+    Suggestion {
+        label: item.label(),
+        detail: line.trim().to_owned(),
+        picture: None,
+        action: Action::Diagram { item, query: query.clone() },
+    }
+}
+
 /// Symbols and forms by their command or by what people call them.
 pub fn formulas(query: &str, range: Range<usize>) -> Vec<Suggestion> {
     search(query).iter().take(MAX_FORMULAS).map(|found| suggest(found.item, &range)).collect()
@@ -89,7 +133,7 @@ pub fn words(query: &str, range: Range<usize>) -> (Vec<Suggestion>, bool) {
     (found.iter().map(|found| suggest(found.item, &range)).collect(), is_exact)
 }
 
-fn suggest(item: &Item, query: &Range<usize>) -> Suggestion {
+fn suggest(item: &latex::library::Item, query: &Range<usize>) -> Suggestion {
     let query = query.clone();
     Suggestion {
         label: item.label(),
@@ -137,6 +181,18 @@ mod tests {
         assert_eq!(formulas("\\fra", 5..9)[0].label, "Fraction");
         assert_eq!(formulas("square root", 0..12)[0].detail, "\\sqrt{▢}");
         assert!(matches!(&formulas("matrix", 0..7)[0].action, Action::Table { .. }));
+    }
+
+    #[test]
+    fn diagrams_are_offered_where_they_fit() {
+        assert_eq!(diagrams("mind", 0..5)[0].label, "Mind map");
+        let text = "```mermaid\nflowchart TD\n    /dec\n```";
+        let query = text.find("/dec").unwrap();
+        let found = parts_of_diagram(text, "dec", query..query + 4);
+        assert_eq!((found[0].label.as_str(), found[0].detail.as_str()), ("Decision", "A[Start] --> B{Question?}"));
+        assert!(parts_of_diagram(text, "", query..query + 4).len() > 20);
+        let empty = "```mermaid\n/\n```";
+        assert_eq!(parts_of_diagram(empty, "", 11..12)[0].label, "Flowchart");
     }
 
     #[test]

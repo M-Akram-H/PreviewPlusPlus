@@ -14,7 +14,7 @@ use super::{
 };
 use leptos::{ev, prelude::*};
 use model::document::DocumentKind;
-use suggest::{Action, Suggestion, blocks, formulas, links, words};
+use suggest::{Action, Suggestion, blocks, diagrams, formulas, links, parts_of_diagram, words};
 
 #[derive(Clone, Copy)]
 pub struct Completion {
@@ -82,6 +82,7 @@ impl Completion {
             }
             Some(Typing::Block { from, query }) => {
                 let mut found = blocks(&query, from..cursor);
+                found.extend(diagrams(&query, from..cursor));
                 found.extend(formulas(&query, from..cursor));
                 found
             }
@@ -91,6 +92,7 @@ impl Completion {
                 selected = is_exact.then_some(0);
                 found
             }
+            Some(Typing::Diagram { from, query }) => parts_of_diagram(text, &query, from..cursor),
             None => Vec::new(),
         });
         if suggestions.is_empty() {
@@ -134,6 +136,7 @@ impl Completion {
             Some(Action::Table { environment, query }) => {
                 editor.math.sizing.set(Some(Sizing { environment, query: Some(query), position: (x, y + 4.0) }));
             }
+            Some(Action::Diagram { item, query }) => editor.insert_diagram(item, Some(query)),
             None => {}
         }
         // Applying it was a keystroke like any other and may have opened the list again.

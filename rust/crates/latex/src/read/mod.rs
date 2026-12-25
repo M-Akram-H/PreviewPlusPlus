@@ -4,7 +4,7 @@
 //! * `formula`, `command`, `parts`, `content`, `table` and `words` go through it and check every part
 //!   against its type: `\text` takes words, `\hspace` a length, `\left` a bracket.
 //! * `labels` checks that formulas mention each other by names that exist.
-//! * `similar` guesses what was meant, `problem` is what is reported.
+//! * `similar` guesses what was meant, what is reported is in the crate `advice`.
 //! * `places` are the boxes to fill in, `notes` looks at all formulas of a note. `finder` finds
 //!   them with the help of `markdown`, which knows what a line is.
 
@@ -18,18 +18,17 @@ mod markdown;
 mod notes;
 mod parts;
 mod places;
-mod problem;
 mod similar;
 mod structure;
 mod table;
 mod token;
 mod words;
 
+pub use advice::{Fix, Problem, Severity};
 pub use command::ends_with_command;
 pub use macros::Macros;
 pub use notes::{Formula, check_note, formula_at, formulas, formulas_around};
 pub use places::{Place, is_at_closing, next_place, previous_place};
-pub use problem::{Fix, Problem, Severity};
 pub(crate) use token::command_names;
 
 use formula::Context;

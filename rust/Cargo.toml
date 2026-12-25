@@ -4,6 +4,7 @@ members = ["crates/*", "xtask"]
 # The desktop shell needs WebKitGTK headers and the UI targets WebAssembly, so a
 # plain `cargo build` or `cargo test` covers everything that builds anywhere.
 default-members = [
+    "crates/advice",
     "crates/cli",
     "crates/epub",
     "crates/find",
@@ -16,6 +17,7 @@ default-members = [
     "crates/live",
     "crates/links",
     "crates/markdown",
+    "crates/mermaid",
     "crates/model",
     "crates/ocr",
     "crates/pdf",
@@ -39,9 +41,11 @@ publish = false
 [workspace.dependencies]
 # Our own crates
 model = { path = "crates/model" }
+advice = { path = "crates/advice" }
 glance = { path = "crates/glance" }
 highlight = { path = "crates/highlight" }
 latex = { path = "crates/latex" }
+mermaid = { path = "crates/mermaid" }
 live = { path = "crates/live" }
 find = { path = "crates/find" }
 fonts = { path = "crates/fonts" }

@@ -1,6 +1,7 @@
 use super::{
     armed::ArmedPill,
     code::CodePill,
+    diagrams::DiagramLibrary,
     document::NoteDocument,
     editor::{Editor, EditorView},
     json::JsonButtons,
@@ -78,6 +79,9 @@ pub fn NoteView(pane: Uuid) -> impl IntoView {
             <Problems document />
             <Show when=move || is_written() && app.settings.with(|settings| settings.notes.formula_library)>
                 <Library editor />
+            </Show>
+            <Show when=move || is_written() && app.settings.with(|settings| settings.notes.diagram_library)>
+                <DiagramLibrary editor />
             </Show>
             <div class="writing" class:hidden=is_reading on:scroll=move |_| editor.scrolled()>
                 <EditorView editor />

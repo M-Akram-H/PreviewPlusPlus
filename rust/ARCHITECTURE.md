@@ -45,6 +45,8 @@ Each has one job. Arrows only point downwards: nothing in a lower row knows abou
 | | `storage` | SQLite: workspaces, tabs, tags, settings |
 | | `highlight` | colours source text |
 | | `latex` | the library of symbols, puts them into notes, and checks formulas |
+| | `mermaid` | the library of diagrams, puts them into notes, and checks them |
+| | `advice` | what both have to say: problems and what solves them, and guesses what was meant |
 | | `model` | the types that server and interface exchange |
 
 `xtask` builds the interface and collects the licenses of the libraries. `packaging` holds the Fedora
@@ -183,6 +185,22 @@ boxes and messages.
 The checker has to agree with MathJax, which draws the formulas. `data/compare.html` gives thousands
 of correct and broken ones to both and lists where they differ. Use it after changing `read` or
 updating MathJax.
+
+## Diagrams
+
+`crates/mermaid` is built like `crates/latex`, for the diagrams of Mermaid:
+
+| Folder | Job |
+| :--- | :--- |
+| `library` | the diagrams and building blocks in `data/library`. `library/item.rs` explains how to add one |
+| `generate` | fits a building block into a diagram: behind the thing at the cursor, with names that are still free |
+| `read` | goes through a diagram, one file for each kind, and says what is wrong. It also knows where the words are that Tab goes to |
+
+It explains the mistakes people make. The last word has Mermaid itself, which `ui/src/notes/diagrams/judge.rs`
+asks: what it draws is never marked as a mistake, and what it refuses is always marked, at least with the line.
+`data/compare.html` gives thousands of correct and broken diagrams to both and lists where they differ. Use it
+after changing `read` or updating Mermaid. `examples/mistakes.txt` has typical ones and what the button makes of
+them.
 
 ## Updates
 

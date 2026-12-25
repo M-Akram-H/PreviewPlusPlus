@@ -15,6 +15,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "advice"
+version = "0.4.0"
+
+[[package]]
 name = "aes"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2753,6 +2757,9 @@ dependencies = [
 [[package]]
 name = "latex"
 version = "0.4.0"
+dependencies = [
+ "advice",
+]
 
 [[package]]
 name = "lazy_static"
@@ -3001,6 +3008,7 @@ name = "live"
 version = "0.4.0"
 dependencies = [
  "highlight",
+ "mermaid",
  "pulldown-cmark",
 ]
 
@@ -3139,6 +3147,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "mermaid"
+version = "0.4.0"
+dependencies = [
+ "advice",
+ "highlight",
 ]
 
 [[package]]
@@ -5752,6 +5768,7 @@ dependencies = [
  "latex",
  "leptos",
  "live",
+ "mermaid",
  "model",
  "rtf",
  "send_wrapper",

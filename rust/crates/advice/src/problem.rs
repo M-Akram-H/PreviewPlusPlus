@@ -1,10 +1,10 @@
-//! What can be wrong with a formula, in words for people who do not know LaTeX.
+//! What can be wrong, in words for people who do not know the language they are writing in.
 
 use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
-    /// The formula cannot be shown.
+    /// It cannot be shown.
     Error,
     /// It can be shown, but hardly the way it was meant.
     Hint,
@@ -47,7 +47,7 @@ impl Problem {
         self
     }
 
-    /// The same problem in a text in which the formula starts at `offset`.
+    /// The same problem in a text in which what was checked starts at `offset`.
     pub fn shifted(mut self, offset: usize) -> Self {
         let shift = |range: &mut Range<usize>| *range = range.start + offset..range.end + offset;
         shift(&mut self.range);

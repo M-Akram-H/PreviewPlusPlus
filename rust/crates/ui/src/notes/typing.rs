@@ -5,6 +5,7 @@ use latex::{
     formula_at,
     generate::{is_among_words, is_open},
 };
+use mermaid::diagram_at;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Typing {
@@ -16,6 +17,8 @@ pub enum Typing {
     Formula { from: usize, query: String },
     /// `sum` inside a formula, which may be meant as it is
     Word { from: usize, query: String },
+    /// `/dec` at the start of a line in a diagram. Nothing else is a search there
+    Diagram { from: usize, query: String },
 }
 
 /// Longer ones are no search any more.
@@ -25,6 +28,10 @@ const MAX_QUERY: usize = 24;
 pub fn typing(text: &str, cursor: usize) -> Option<Typing> {
     let start = line_start(text, cursor);
     let line = &text[start..cursor];
+    if diagram_at(text, cursor).is_some() {
+        let query = line.trim_start().strip_prefix('/').filter(|query| is_search(query))?;
+        return Some(Typing::Diagram { from: cursor - query.len() - 1, query: query.to_owned() });
+    }
     let is_math = formula_at(text, cursor).is_some() || is_open(text, cursor);
     if is_math {
         return in_formula(text, start, line);
@@ -84,7 +91,7 @@ pub struct Block {
     pub text: &'static str,
 }
 
-pub const BLOCKS: [Block; 15] = [
+pub const BLOCKS: [Block; 14] = [
     Block { name: "Heading 1", text: "# |" },
     Block { name: "Heading 2", text: "## |" },
     Block { name: "Heading 3", text: "### |" },
@@ -97,7 +104,6 @@ pub const BLOCKS: [Block; 15] = [
     Block { name: "Warning box", text: "> [!WARNING]\n> |" },
     Block { name: "Code", text: "```|\n\n```" },
     Block { name: "Formula", text: "$$\n|\n$$" },
-    Block { name: "Diagram", text: "```mermaid\ngraph LR\n    A[|] --> B\n```" },
     Block { name: "Table", text: "| | |  |\n| --- | --- |\n|  |  |" },
     Block { name: "Divider", text: "---\n|" },
 ];
@@ -125,6 +131,16 @@ mod tests {
     fn recognises_links() {
         assert_eq!(at_end("ü [[Lin"), Some(Typing::Link { from: 5, query: "Lin".into() }));
         assert_eq!(at_end("[[Linear]] and"), None);
+    }
+
+    #[test]
+    fn in_a_diagram_only_its_parts_are_searched() {
+        let at = |line: &str| {
+            let text = format!("```mermaid\nflowchart TD\n{line}\n```");
+            typing(&text, text.len() - 4)
+        };
+        assert_eq!(at("    /dec"), Some(Typing::Diagram { from: 28, query: "dec".into() }));
+        assert_eq!((at("    A[[x"), at("    \\sum")), (None, None));
     }
 
     #[test]
@@ -169,6 +185,7 @@ mod tests {
             let (text, cursor) = block.expand();
             assert!(cursor <= text.len() && text.is_char_boundary(cursor), "{}", block.name);
         }
-        assert_eq!(BLOCKS[13].expand().0, "|  |  |\n| --- | --- |\n|  |  |");
+        let table = BLOCKS.iter().find(|block| block.name == "Table").unwrap();
+        assert_eq!(table.expand().0, "|  |  |\n| --- | --- |\n|  |  |");
     }
 }

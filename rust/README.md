@@ -113,6 +113,21 @@ old address, so the version after them has to be installed by hand, once.
 
 Notes contain ordinary LaTeX between `$` signs, so other Markdown apps show the same formulas.
 
+## Diagrams without knowing Mermaid
+
+- **From the library:** choose “Diagrams” in the menu or beside a note, and click on what you need: whole
+  diagrams, and about 90 building blocks for them. “Decision” in a flowchart adds a question behind the box
+  at the cursor, with two answers and names that are still free.
+- **While typing:** write `/` and a word at the start of a line. Among words, `/mind map` or `/plan` start a
+  diagram. Inside of one, `/decision` or `/loop` add to it, and `/` alone shows everything that fits.
+- **Filling it in:** the first words are selected, so just write. Tab goes to the next ones, Shift+Tab back,
+  and behind the last ones out of the diagram. The picture is always below.
+- **Mistakes** are marked, with a sentence that says what is wrong and mostly a button that corrects it:
+  “The box “A” is not closed. After “[”, a “]” is missing.” What Mermaid cannot draw is always marked. What
+  it can draw is at most a hint, such as two names that differ in one capital letter.
+
+Notes contain ordinary Mermaid in a block of code, as on GitHub.
+
 ## Code
 
 Whatever is text and not a note opens in a small code editor: programs, scripts, configuration files, logs.

@@ -5,7 +5,8 @@
 # Yours to fill. Only the first note belongs to the project.
 /documents/*
 !/documents/Welcome.md
-# Made by the example `verdicts`
+# Made by the examples `verdicts` and `diagram_verdicts`
 /crates/latex/data/verdicts.json
+/crates/mermaid/data/verdicts.json
 # Downloaded by build.ps1
 /packaging/windows/MicrosoftEdgeWebview2Setup.exe

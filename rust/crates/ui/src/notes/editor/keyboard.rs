@@ -109,7 +109,7 @@ impl Editor {
         if self.is_code() {
             return self.code_tab(event.shift_key());
         }
-        if self.is_note() && self.formula_key(event) {
+        if self.is_note() && (self.formula_key(event) || self.diagram_key(event)) {
             return;
         }
         let selection = self.selection();
@@ -208,6 +208,10 @@ impl Editor {
             return self.code_line();
         }
         let selection = self.selection();
+        let indent = self.document.text.with_untracked(|text| mermaid::indent_of_next(text, selection.start));
+        if let Some(indent) = indent.filter(|_| self.is_note()) {
+            return self.write_plainly(&format!("\n{indent}"));
+        }
         let is_code = !self.is_note() || self.note.with_untracked(|note| note.is_code(selection.start));
         let next = (selection.is_empty() && !is_code)
             .then(|| self.document.text.with_untracked(|text| editing::continue_list(text, selection.start)))

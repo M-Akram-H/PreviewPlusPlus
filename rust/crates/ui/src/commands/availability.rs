@@ -143,7 +143,8 @@ impl Command {
             | Self::Checklist
             | Self::InsertTable
             | Self::InsertLink
-            | Self::FormulaLibrary => can_write(),
+            | Self::FormulaLibrary
+            | Self::DiagramLibrary => can_write(),
         }
     }
 
@@ -193,6 +194,7 @@ impl Command {
             Self::Italic => is_armed(app, Format::Italic),
             Self::InlineCode => is_armed(app, Format::InlineCode),
             Self::FormulaLibrary => app.settings.with(|settings| settings.notes.formula_library),
+            Self::DiagramLibrary => app.settings.with(|settings| settings.notes.diagram_library),
             _ => false,
         }
     }

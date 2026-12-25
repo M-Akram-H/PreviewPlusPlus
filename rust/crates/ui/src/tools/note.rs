@@ -86,6 +86,7 @@ fn MarkdownTools(editor: Editor) -> impl IntoView {
             <ToolSection title="Format & Insert">
                 {FORMATS.map(|command| view! { <ToolRow command /> }).collect_view()}
                 <ToolRow command=Command::FormulaLibrary />
+                <ToolRow command=Command::DiagramLibrary />
             </ToolSection>
         </Show>
         <ToolRow command=Command::Print />

@@ -4,18 +4,11 @@ use super::slots::{Filled, fill};
 use crate::{
     Formula, Macros, formula_at, formulas_around, knowledge::Type, library::SLOT, read, read::ends_with_command,
 };
+use advice::Insertion;
 use std::ops::Range;
 
 /// Longer formulas get a line of their own.
 const MAX_INLINE: usize = 45;
-
-/// Replaces `range` with `text` and selects `selection` afterwards.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Insertion {
-    pub range: Range<usize>,
-    pub text: String,
-    pub selection: Range<usize>,
-}
 
 /// What is around the cursor.
 #[derive(Clone, Copy, PartialEq, Eq)]

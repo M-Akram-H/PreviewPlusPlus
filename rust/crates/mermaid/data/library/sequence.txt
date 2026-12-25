@@ -1,0 +1,61 @@
+@ sequenceDiagram
+
+# Messages
+* message; say; ask; call; request; arrow; send
+  {here:Alice}->>{other:Bob}: Hello
+* answer; reply; response; return; dotted
+  {here:Bob}-->>{other:Alice}: Yes
+* message to myself; self; think; itself; own
+  {here:Alice}->>{here:Alice}: Think about it
+* lost message; lost; fails; cross; error; timeout
+  {here:Alice}-x{other:Bob}: Never arrives
+* without waiting; asynchronous; async; open arrow; fire and forget
+  {here:Alice}-){other:Bob}: No need to answer
+* call and answer; activation; active; while working; busy
+  {here:Alice}->>+{other:Bob}: Please do this
+  {other:Bob}-->>-{here:Alice}: Done
+
+# People and things
+* participant; computer; server; system; service; somebody
+  participant {new:Server} as The server
+* person; actor; user; human; stick figure
+  actor {new:User} as A user
+* note over somebody; note; comment; remark
+  Note over {here:Alice}: Thinks
+* note over two; note between; shared note; both
+  Note over {here:Alice},{other:Bob}: They know each other
+* note beside; note left; note right; side note
+  Note right of {here:Alice}: Remark
+
+# Order
+* if and else; if; else; alternative; alt; condition; case; decision
+  alt It works
+      {here:Alice}->>{other:Bob}: Good
+  else It fails
+      {here:Alice}->>{other:Bob}: Try again
+  end
+* only sometimes; optional; opt; maybe; perhaps
+  opt If there is time
+      {here:Alice}->>{other:Bob}: One more thing
+  end
+* repeat messages; loop; again; every; while; for each
+  loop Every minute
+      {here:Alice}->>{other:Bob}: Are you there?
+  end
+* at the same time; parallel; par; simultaneous; both
+  par First
+      {here:Alice}->>{other:Bob}: Hello
+  and Second
+      {here:Alice}->>{new:Carol}: Hello
+  end
+* stop here; break; exception; abort; cancel
+  break Something is wrong
+      {here:Alice}->>{other:Bob}: Stop
+  end
+* coloured background; colour; color; highlight; rect
+  rect rgb(255, 240, 200)
+      {here:Alice}->>{other:Bob}: This matters
+  end
+* numbers for messages; number; count; autonumber; numbering
+  autonumber
+  {here:Alice}->>{other:Bob}: First

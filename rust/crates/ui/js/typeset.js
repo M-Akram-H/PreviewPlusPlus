@@ -144,26 +144,122 @@ export function dress(editor, dark) {
 
 let drawn = 0;
 
+let isDark = false;
+
+async function loadMermaid(dark) {
+  isDark = dark;
+  await load("/vendor/mermaid.min.js");
+  const theme = dark ? "dark" : "neutral";
+  window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true, theme });
+}
+
+/** The picture of a diagram. Throws if Mermaid does not understand it. */
+async function diagramOf(source, dark) {
+  const key = `${dark}${source}`;
+  return pictures.get(key) ?? keep(pictures, key, (await window.mermaid.render(`diagram-${++drawn}`, source)).svg);
+}
+
+/** Where Mermaid gave up: a line, counted from 1, or 0 if it does not say. */
+function lineOf(error) {
+  return error?.hash?.loc?.first_line ?? Number(/line (\d+)/.exec(error?.message)?.[1] ?? 0);
+}
+
+/** `null` if Mermaid understands a diagram. Otherwise the line at which it gave up, or 0. */
+export async function judgeDiagram(source) {
+  await loadMermaid(isDark);
+  try {
+    await window.mermaid.parse(source);
+    // Some mistakes only show when it is drawn. The picture is kept, so nothing is done twice.
+    await diagramOf(source, isDark);
+    return null;
+  } catch (error) {
+    return lineOf(error);
+  }
+}
+
+// Below the diagram that is being written, its last picture stays until there is a new one.
+const lastPictures = new WeakMap();
+const writing = new WeakMap();
+// A new picture for every letter would be restless.
+const WRITING_PAUSE = 250;
+
+async function drawBelow(root, place, dark) {
+  const source = place.textContent;
+  const figure = document.createElement("figure");
+  figure.className = "diagram old";
+  figure.innerHTML = lastPictures.get(root) ?? "";
+  place.replaceWith(figure);
+  const turn = (writing.get(root) ?? 0) + 1;
+  writing.set(root, turn);
+  if (!pictures.has(`${dark}${source}`)) await new Promise((resolve) => setTimeout(resolve, WRITING_PAUSE));
+  if (writing.get(root) !== turn) return;
+  try {
+    const svg = await diagramOf(source, dark);
+    if (writing.get(root) !== turn) return;
+    lastPictures.set(root, svg);
+    figure.innerHTML = svg;
+    figure.className = "diagram";
+  } catch {
+    // It is not finished. The bar at the lower edge says what is missing.
+  }
+}
+
 async function drawDiagrams(root, dark) {
   const places = [...root.querySelectorAll("pre.diagram")];
   if (places.length === 0) return;
-  await load("/vendor/mermaid.min.js");
-  window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral" });
-  for (const place of places) {
-    const source = place.textContent;
-    const key = `${dark}${source}`;
+  // So that it is there at once, and nothing jumps.
+  const below = places.filter((place) => place.parentElement?.className === "diagram-below");
+  const drawings = below.map((place) => {
+    const known = pictures.get(`${dark}${place.textContent}`);
+    if (known) lastPictures.set(root, known);
+    return async () => drawBelow(root, place, dark);
+  });
+  await loadMermaid(dark);
+  for (const draw of drawings) draw().catch(console.error);
+  for (const place of places.filter((place) => !below.includes(place))) {
     const figure = document.createElement("figure");
+    figure.className = "diagram";
     try {
-      const svg = pictures.get(key)
-        ?? keep(pictures, key, (await window.mermaid.render(`diagram-${++drawn}`, source)).svg);
-      figure.className = "diagram";
-      figure.innerHTML = svg;
+      figure.innerHTML = await diagramOf(place.textContent, dark);
     } catch (error) {
-      document.getElementById(`ddiagram-${drawn}`)?.remove();
+      const line = lineOf(error);
       figure.className = "diagram problem";
-      figure.textContent = `This diagram has a mistake: ${error.message}`;
+      figure.title = error.message;
+      figure.textContent = root.closest?.(".editor")
+        ? "This diagram cannot be drawn yet. Click here to see why."
+        : `This diagram cannot be drawn. There is a mistake${line ? ` near its line ${line}` : ""}.`;
     }
     place.replaceWith(figure);
+  }
+}
+
+/** Draws the Mermaid in the `data-mermaid` of all elements below `root`, one at a time. */
+export async function drawSmallDiagrams(root, dark) {
+  // The page uses its elements again for something else.
+  const keyOf = (place) => `${dark}${place.dataset.mermaid}`;
+  const isWanted = (place) => place.isConnected && shown.get(place) !== keyOf(place);
+  const places = [...root.querySelectorAll("[data-mermaid]")].filter(isWanted);
+  if (places.length === 0) return;
+  // What is known is there at once, and nothing shows a picture of something else.
+  for (const place of places) {
+    const known = pictures.get(keyOf(place));
+    place.innerHTML = known ?? "";
+    if (known) shown.set(place, keyOf(place));
+  }
+  await loadMermaid(dark);
+  for (const place of places) {
+    if (!isWanted(place)) continue;
+    const [key, source] = [keyOf(place), place.dataset.mermaid];
+    try {
+      const picture = await diagramOf(source, dark);
+      // The panel may show something else by now.
+      if (keyOf(place) !== key) continue;
+      place.innerHTML = picture;
+      shown.set(place, key);
+    } catch (error) {
+      console.error(error);
+    }
+    await breathe();
   }
 }
 

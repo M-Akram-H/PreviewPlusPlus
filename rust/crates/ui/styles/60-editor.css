@@ -426,6 +426,32 @@
   text-align: center;
 }
 
+.block > .diagram,
+.diagram-below > .diagram {
+  margin: 0.7em 0;
+  text-align: center;
+}
+
+.block > .diagram svg,
+.diagram-below > .diagram svg {
+  height: auto;
+  max-height: 80vh;
+}
+
+/* Below the source while that is written. */
+.diagram-below {
+  padding: 2px 0 4px;
+  user-select: none;
+}
+
+.diagram-below > .diagram.old {
+  opacity: 0.45;
+}
+
+.diagram-below > .diagram:empty {
+  display: none;
+}
+
 .block > .callout {
   margin: 0;
 }

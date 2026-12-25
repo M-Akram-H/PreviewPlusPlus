@@ -49,6 +49,16 @@ impl Sheet<'_> {
             }
             return;
         }
+        let is_diagram = language == "mermaid" && self.view.with_pictures;
+        let diagram = is_diagram.then(|| format!("<pre class=\"diagram\">{}</pre>", escaped(&self.text[body.clone()])));
+        if let Some(diagram) = diagram {
+            if !is_touched {
+                return self.block(lines, "diagram-block rendered", body.start, diagram);
+            }
+            // While it is written, it is shown below.
+            self.looks[fences[1]].after =
+                format!("<div class=\"diagram-below\" contenteditable=\"false\" data-length=\"0\">{diagram}</div>");
+        }
         self.filled(lines.clone());
         for line in lines {
             self.class(line, "code-line");

@@ -1,0 +1,28 @@
+@ gitGraph
+
+# Commits
+* commit; save; change; dot
+  commit
+* commit with words; message; description; name
+  commit id: "What changed"
+* commit with a tag; tag; version; release; label
+  commit tag: "v1.0"
+* important commit; highlight; square; special
+  commit type: HIGHLIGHT
+* commit that takes back; revert; reverse; undo
+  commit type: REVERSE
+
+# Branches
+* new branch; branch; fork; feature; split
+  commit
+  branch {new:feature}
+  commit
+* branch and merge; merge; join; bring together; pull request
+  commit
+  branch {new:feature}
+  commit
+  checkout main
+  merge {new:feature}
+* back to main; checkout; switch; change branch
+  checkout main
+  commit

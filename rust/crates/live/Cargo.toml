@@ -9,4 +9,5 @@ publish.workspace = true
 
 [dependencies]
 highlight.workspace = true
+mermaid.workspace = true
 pulldown-cmark.workspace = true

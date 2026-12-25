@@ -44,6 +44,11 @@ impl View {
         proxy: &EventLoopProxy<Request>,
     ) -> anyhow::Result<Self> {
         let id = Uuid::new_v4();
+        #[cfg(windows)]
+        let size = target.primary_monitor().map_or(size, |screen| {
+            let room = screen.size().to_logical::<f64>(screen.scale_factor());
+            size.within((room.width, room.height))
+        });
         let window = WindowBuilder::new()
             .with_title(APP_NAME)
             .with_inner_size(LogicalSize::new(size.width, size.height))

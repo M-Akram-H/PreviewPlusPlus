@@ -138,6 +138,7 @@ impl Command {
             | Self::ShowFonts
             | Self::TextColor
             | Self::FormulaLibrary
+            | Self::DiagramLibrary
             | Self::Tour => return None,
         })
     }

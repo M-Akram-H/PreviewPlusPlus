@@ -1,7 +1,10 @@
-//! What the editor knows about the formulas of a note.
+//! What the editor knows about the formulas of a note, and what is wrong with them and with its diagrams.
 
 use super::Sizing;
-use crate::{browser::Debounce, notes::document::NoteDocument};
+use crate::{
+    browser::Debounce,
+    notes::{diagrams::Judge, document::NoteDocument},
+};
 use highlight::Mark;
 use latex::{Problem, Severity, check_note, formula_at, generate::boxes};
 use leptos::prelude::*;
@@ -28,29 +31,39 @@ pub struct Math {
 }
 
 impl Math {
-    pub fn new(document: NoteDocument) -> Self {
+    pub fn new(document: NoteDocument, judge: Judge) -> Self {
         let is_checked = document.kind == DocumentKind::Markdown;
         let settings = document.app.settings;
         let is_typing = RwSignal::new(false);
         let all = Memo::new(move |_| {
-            let is_wanted = is_checked && settings.with(|settings| settings.notes.check_formulas);
-            let problems = document
-                .text
-                .with(|text| if is_wanted && text.len() <= MAX_CHECKED { check_note(text) } else { Vec::new() });
-            // Empty parts have their boxes.
-            problems.into_iter().filter(|problem| problem.severity != Severity::Gap).collect::<Vec<_>>()
+            let (formulas, diagrams) =
+                settings.with(|settings| (settings.notes.check_formulas, settings.notes.check_diagrams));
+            let mut problems = document.text.with(|text| {
+                let is_short = is_checked && text.len() <= MAX_CHECKED;
+                let mut problems = if formulas && is_short { check_note(text) } else { Vec::new() };
+                // Empty parts of a formula have their boxes.
+                problems.retain(|problem| problem.severity != Severity::Gap);
+                if diagrams && is_short {
+                    problems.extend(mermaid::check_note(text, |source| judge.verdict(source)));
+                }
+                problems
+            });
+            problems.sort_by_key(|problem| problem.range.start);
+            problems
         });
         let problems = Memo::new(move |_| {
             let mut problems = all.get();
             if is_typing.get()
                 && let Some(cursor) = document.cursor.get()
             {
-                // A half-written formula is always wrong.
-                let being_written = document.text.with(|text| formula_at(text, cursor.min(text.len())));
-                if let Some(formula) = being_written {
-                    problems.retain(|problem| {
-                        problem.range.end <= formula.range.start || problem.range.start >= formula.range.end
-                    });
+                // What is half written is always wrong.
+                let being_written = document.text.with(|text| {
+                    let cursor = cursor.min(text.len());
+                    let formula = formula_at(text, cursor).map(|formula| formula.range);
+                    formula.or_else(|| mermaid::diagram_at(text, cursor).map(|diagram| diagram.range))
+                });
+                if let Some(range) = being_written {
+                    problems.retain(|problem| problem.range.end <= range.start || problem.range.start >= range.end);
                 }
             }
             problems

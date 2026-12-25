@@ -10,6 +10,7 @@ mod insert;
 mod slots;
 mod table;
 
+pub use advice::Insertion;
 pub use boxes::boxes;
-pub use insert::{Insertion, insert, is_among_words, is_open, replace};
+pub use insert::{insert, is_among_words, is_open, replace};
 pub use table::{first_size, has_columns, table};

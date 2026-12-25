@@ -204,6 +204,7 @@ pub static MENUS: &[MenuGroup] = &[
             Do(Checklist),
             Do(InsertTable),
             Do(FormulaLibrary),
+            Do(DiagramLibrary),
         ],
     },
     MenuGroup {

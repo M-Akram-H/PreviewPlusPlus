@@ -1,4 +1,4 @@
-/* Help with formulas: the list at the cursor, the library, marks in the text and what they mean. */
+/* Help with formulas and diagrams: the list at the cursor, the library, marks in the text and what they mean. */
 
 /* `list.rs` has the same limit. */
 .completion {
@@ -147,6 +147,65 @@
   color: var(--muted);
 }
 
+/* Diagrams need more room than symbols, and a name. */
+.library.diagrams {
+  max-height: calc(var(--pills-height) + min(350px, 50vh));
+}
+
+.diagrams .library-head {
+  align-items: flex-start;
+}
+
+/* They have words, so there may be no room for all of them in a row. */
+.diagrams .library-tabs {
+  flex-wrap: wrap;
+}
+
+.diagrams .library-search {
+  flex-basis: 190px;
+}
+
+.diagrams .library-tab {
+  max-width: none;
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.diagrams .library-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.diagrams .library-item {
+  align-content: space-between;
+  gap: 5px;
+  padding: 8px 8px 6px;
+}
+
+.diagrams .library-name {
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.diagram-picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 84px;
+  /* What is inside is a picture and no part of the page. */
+  pointer-events: none;
+}
+
+.diagram-picture svg {
+  width: 100%;
+  max-width: 100% !important;
+  height: 84px;
+}
+
 /* What is to be filled in */
 .empty-box {
   fill: var(--accent);
@@ -284,6 +343,8 @@
   border-radius: 9px;
   background: var(--paper);
   box-shadow: var(--shadow);
+  /* The font would draw one arrow for "-->", which is just what has to be written. */
+  font-variant-ligatures: none;
 }
 
 /* It is longer than the room beside the count of the words. */

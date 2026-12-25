@@ -16,6 +16,18 @@ pub struct Size {
     pub is_full_screen: bool,
 }
 
+/// What Windows' own bars take from a screen, more or less.
+const BARS: f64 = 90.0;
+
+impl Size {
+    /// Not larger than the screen. Windows would leave the lower edge below its task bar.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn within(self, screen: (f64, f64)) -> Self {
+        let (width, height) = (self.width.min(screen.0), self.height.min(screen.1 - BARS));
+        Self { width, height, ..self }
+    }
+}
+
 impl Default for Size {
     fn default() -> Self {
         Self { width: 1180.0, height: 760.0, is_maximized: false, is_full_screen: false }
@@ -90,6 +102,13 @@ mod tests {
         assert_eq!((memory.size_for(None), memory.size_for(Some(Uuid::new_v4()))), (small, small));
         fs::write(data.path().join(FILE), "{").unwrap();
         assert_eq!(Memory::load(data.path()), Memory::default());
+    }
+
+    #[test]
+    fn a_window_fits_on_its_screen() {
+        let size = Size::default().within((1366.0, 768.0));
+        assert_eq!((size.width, size.height), (1180.0, 678.0));
+        assert_eq!(Size::default().within((1920.0, 1080.0)), Size::default());
     }
 
     #[test]

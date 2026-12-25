@@ -1,6 +1,7 @@
 //! Guesses what was meant by a command that does not exist.
 
 use crate::{knowledge, library};
+use advice::distance;
 
 /// What to write instead, with its backslash.
 pub fn command_like(name: &str) -> Option<String> {
@@ -32,27 +33,6 @@ fn closest(name: &str, known: impl Iterator<Item = &'static str>, limit: usize) 
     let near = known.filter(|known| known.len().abs_diff(name.len()) <= limit);
     let measured = near.map(|known| (distance(name, known), library::rarity(known), known));
     measured.filter(|(distance, ..)| *distance <= limit).min().map(|(.., known)| known)
-}
-
-/// How many letters have to be changed, added, removed or swapped with their neighbour.
-fn distance(a: &str, b: &str) -> usize {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    let mut rows = vec![vec![0; b.len() + 1]; a.len() + 1];
-    for i in 0..=a.len() {
-        for j in 0..=b.len() {
-            rows[i][j] = if i == 0 || j == 0 {
-                i + j
-            } else {
-                let is_changed = usize::from(a[i - 1] != b[j - 1]);
-                let mut best = (rows[i - 1][j] + 1).min(rows[i][j - 1] + 1).min(rows[i - 1][j - 1] + is_changed);
-                if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                    best = best.min(rows[i - 2][j - 2] + 1);
-                }
-                best
-            };
-        }
-    }
-    rows[a.len()][b.len()]
 }
 
 #[cfg(test)]

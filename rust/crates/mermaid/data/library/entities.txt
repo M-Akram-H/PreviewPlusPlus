@@ -1,0 +1,21 @@
+@ erDiagram
+
+# Tables
+* table; entity; columns; fields; attributes
+  {new:BOOK} {
+      int id PK
+      string title
+      int author_id FK
+  }
+
+# How they belong together
+* one to many; has many; list of; several
+  {here:CUSTOMER} ||--o{ {new:ORDER} : places
+* one to one; exactly one; single; pair
+  {here:PERSON} ||--|| {new:PASSPORT} : owns
+* many to many; both many; cross table
+  {here:STUDENT} }o--o{ {new:COURSE} : attends
+* one or more; at least one; not empty
+  {here:ORDER} ||--|{ {new:ITEM} : contains
+* maybe one; zero or one; optional; perhaps
+  {here:PERSON} ||--o| {new:CAR} : drives

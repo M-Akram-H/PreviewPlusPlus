@@ -1,0 +1,24 @@
+@ gantt
+
+# Tasks
+* task; work; job; to do; activity
+  Task :2026-01-05, 3d
+* finished task; done; completed; finished
+  Finished :done, 2026-01-05, 3d
+* current task; active; in progress; now; doing
+  Current :active, 2026-01-05, 3d
+* urgent task; critical; important; deadline; red
+  Urgent :crit, 2026-01-05, 3d
+* milestone; goal; event; exam; point in time; diamond
+  Milestone :milestone, 2026-01-09, 0d
+* two tasks in a row; after; follows; depends; then; next
+  First :{new:t1}, 2026-01-05, 3d
+  Second :after {new:t1}, 5d
+
+# Order
+* section of a plan; section; phase; group; part
+  section Phase
+  Task :2026-01-05, 3d
+* no weekends; exclude; weekend; free days; holidays
+  excludes weekends
+  Task :2026-01-05, 5d

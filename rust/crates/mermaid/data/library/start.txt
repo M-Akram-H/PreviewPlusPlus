@@ -1,0 +1,93 @@
+# Processes and conversations
+* flowchart; flow chart; process; steps; diagram; decision chart; program flow
+  flowchart TD
+      A[Start] --> B{Is it ready?}
+      B -->|Yes| C[Use it]
+      B -->|No| D[Work on it]
+      D --> B
+* sequence diagram; conversation; messages; protocol; who says what; communication
+  sequenceDiagram
+      Alice->>Bob: How are you?
+      Bob-->>Alice: Fine, thank you
+* state diagram; states; state machine; automaton; life cycle
+  stateDiagram-v2
+      [*] --> Draft
+      Draft --> Review: hand in
+      Review --> Draft: needs changes
+      Review --> [*]: accepted
+* user journey; journey; experience; how it feels
+  journey
+      title My morning
+      section At home
+          Get up: 2: Me
+          Coffee: 5: Me, Cat
+      section On the way
+          Wait for the bus: 1: Me
+
+# Ideas and structure
+* mind map; mindmap; brainstorming; ideas; topics; overview; tree
+  mindmap
+    root((Topic))
+      First idea
+        Detail
+      Second idea
+      Third idea
+* class diagram; classes; objects; uml; inheritance; object oriented
+  classDiagram
+      Animal <|-- Duck
+      Animal : +name
+      class Duck {
+          +swim()
+      }
+* database tables; database; er diagram; entity relationship; tables; relations; sql
+  erDiagram
+      CUSTOMER ||--o{ ORDER : places
+      ORDER ||--|{ ITEM : contains
+
+# Time
+* project plan; gantt; schedule; tasks; deadlines; calendar
+  gantt
+      title My project
+      dateFormat YYYY-MM-DD
+      section Prepare
+      Read :done, r1, 2026-01-05, 5d
+      Plan :active, p1, after r1, 3d
+      section Do
+      Write :w1, after p1, 10d
+* timeline; history; dates; events; years
+  timeline
+      title History of the web
+      1991 : First website
+      1998 : Google
+      2007 : iPhone
+* git history; git; branches; commits; version control
+  gitGraph
+      commit id: "Start"
+      branch feature
+      commit id: "New part"
+      checkout main
+      merge feature
+
+# Numbers
+* pie chart; pie; cake; shares; percentages; parts of a whole
+  pie title Where the time goes
+      "Sleep" : 8
+      "Study" : 6
+      "Everything else" : 10
+* bar chart; bars; columns; histogram; column chart
+  xychart-beta
+      title "Hours of study"
+      x-axis [Mon, Tue, Wed, Thu, Fri]
+      y-axis "Hours" 0 --> 10
+      bar [3, 5, 4, 7, 2]
+* quadrant chart; quadrant; two axes; priorities; matrix of priorities; eisenhower
+  quadrantChart
+      title What to do first
+      x-axis Easy --> Difficult
+      y-axis Unimportant --> Important
+      quadrant-1 Plan it
+      quadrant-2 Do it now
+      quadrant-3 Later
+      quadrant-4 Leave it
+      Homework: [0.3, 0.8]
+      Tidy up: [0.2, 0.3]

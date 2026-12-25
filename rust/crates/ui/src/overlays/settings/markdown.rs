@@ -32,7 +32,11 @@ pub fn Markdown() -> impl IntoView {
         </Section>
         <Section title="Formulas">
             <Toggle label="Mark mistakes in formulas" get=|s| s.notes.check_formulas set=|s, on| s.notes.check_formulas = on />
-            <Toggle label="Show the symbol library" get=|s| s.notes.formula_library set=|s, on| s.notes.formula_library = on />
+            <Toggle label="Show the symbol library" get=|s| s.notes.formula_library set=|s, on| s.notes.show_formula_library(on) />
+        </Section>
+        <Section title="Diagrams">
+            <Toggle label="Mark mistakes in diagrams" get=|s| s.notes.check_diagrams set=|s, on| s.notes.check_diagrams = on />
+            <Toggle label="Show the diagram library" get=|s| s.notes.diagram_library set=|s, on| s.notes.show_diagram_library(on) />
         </Section>
     }
 }

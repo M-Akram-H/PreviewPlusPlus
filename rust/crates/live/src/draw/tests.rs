@@ -133,3 +133,18 @@ fn fences_are_seen_only_while_code_is_edited() {
     assert!(rows[1].contains("<span class=\"hl-keyword\">let</span>"), "{}", rows[1]);
     assert!(!html("```rust\nlet a;\n```", &[9..9])[0].contains("hidden-sign"));
 }
+
+#[test]
+fn a_diagram_is_a_picture_and_its_source_only_while_it_is_edited() {
+    let text = "```mermaid\npie\n  \"a\" : 1\n```\nb";
+    let picture = "<pre class=\"diagram\">pie\n  &quot;a&quot; : 1\n</pre>";
+    let away = page(text, &[text.len()..text.len()], &[]);
+    assert_eq!(away.rows.len(), 2);
+    assert!(away.rows[0].is_block && away.rows[0].html.contains(picture), "{}", away.rows[0].html);
+
+    let near = html(text, &[12..12]);
+    assert_eq!(near.len(), 5);
+    assert!(near[0].contains("mermaid") && !near[0].contains(picture));
+    assert!(near[3].contains("data-length=\"0\"><pre class=\"diagram\">"), "{}", near[3]);
+    assert_eq!(html("```mermaid\n\n```", &[]).len(), 3, "an empty one has no picture");
+}

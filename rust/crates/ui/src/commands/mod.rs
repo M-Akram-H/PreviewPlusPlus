@@ -135,6 +135,7 @@ pub enum Command {
     InsertTable,
     InsertLink,
     FormulaLibrary,
+    DiagramLibrary,
     // Rich text
     Underline,
     ShowFonts,

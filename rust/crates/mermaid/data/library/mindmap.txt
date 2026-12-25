@@ -1,0 +1,19 @@
+@ mindmap
+
+# Ideas
+* idea; branch; topic; thought; point; word
+  Idea
+* idea with details; subtopics; children; details; below
+  Idea
+    One detail
+    Another detail
+* idea in a box; square; rectangle; box
+  {new:box}[Idea]
+* round idea; rounded; soft box
+  {new:round}(Idea)
+* idea in a circle; circle; bubble
+  {new:circle}((Idea))
+* idea in a cloud; cloud; vague
+  {new:cloud})Idea(
+* idea with corners; hexagon; six corners
+  {new:hexagon}{{Idea}}

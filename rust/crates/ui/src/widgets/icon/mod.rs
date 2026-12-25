@@ -62,6 +62,7 @@ pub enum Glyph {
     Gear,
     Globe,
     Graph,
+    Flow,
     Group,
     HalfCircle,
     HeightArrows,

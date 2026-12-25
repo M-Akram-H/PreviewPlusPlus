@@ -1,0 +1,41 @@
+@ classDiagram
+
+# Classes
+* class; type; object; struct; new class
+  class {new:Thing} {
+      +String name
+      +work()
+  }
+* property; attribute; field; variable; member
+  {here:Thing} : +String name
+* method; function; operation; behaviour
+  {here:Thing} : +work(times) bool
+* interface; abstract; contract; protocol
+  class {new:Shape} {
+      <<interface>>
+      +area() float
+  }
+* enumeration; enum; constants; list of values
+  class {new:Colour} {
+      <<enumeration>>
+      RED
+      GREEN
+  }
+
+# How they belong together
+* is a kind of; inheritance; extends; subclass; child class; parent
+  {here:Animal} <|-- {new:Dog}
+* consists of; composition; owns; parts; contains
+  {here:Car} *-- {new:Engine}
+* has; aggregation; collection; shared part
+  {here:Class} o-- {new:Student}
+* knows; association; uses; refers to; arrow
+  {here:Order} --> {new:Customer}
+* depends on; dependency; needs; dotted arrow
+  {here:Report} ..> {new:Printer}
+* implements; realization; fulfils an interface
+  {here:Shape} <|.. {new:Circle}
+* how many; multiplicity; one to many; numbers; cardinality
+  {here:Customer} "1" --> "*" {new:Order} : places
+* note at a class; note; comment; remark
+  note for {here:Thing} "Remark"

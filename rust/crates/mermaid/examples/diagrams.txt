@@ -1,0 +1,259 @@
+flowchart LR
+    A[Start here] --> B{Is it so?}
+    B -- yes --> C((Go))
+    B -->|no| D([Stop])
+    C & D --> E[(Data)]
+===
+graph TD;
+    A-->B;
+    A-->C;
+    B-->D;
+    C-->D;
+===
+flowchart TB
+    subgraph one [First group]
+        direction LR
+        a1-->a2
+    end
+    subgraph two
+        b1["Text (with) brackets"] ==> b2
+    end
+    one --> two
+    a1 -.-> b2
+    c1 -. words .-> c2 == more ==> c3 --- c4 -- open --- c5
+===
+flowchart
+    A["He said #quot;hi#quot;"] --> B>Flag]
+    B --> C{{Hexagon}} --> D[/Lean/] --> E[\Back\] --> F[/Trap\] --> G[\Alt/]
+    G --> H[[Sub]] --> I(((Double)))
+    style A fill:#f9f,stroke:#333
+    classDef big font-size:20px
+    class B,C big
+    click A "https://example.org" "Tip"
+    A:::big --> J:::big
+    linkStyle 0 stroke:red
+===
+flowchart LR
+    id1(Über das Häuschen) --> id2[数学]
+    id-with-dash --> some_name --> v1.2
+    A <--> B o--o C x--x D ~~~ E
+    %% a comment
+    F ---> G ----> H -..-> I ===> J
+===
+flowchart LR
+    A[This goes
+    on here] --> B
+    A -->
+    C
+===
+sequenceDiagram
+    participant A as Alice
+    actor B as Bob
+    A->>B: Hello Bob, how are you?
+    B-->>A: Great!
+    A-)B: See you later!
+    Note right of A: Thinking
+    Note over A,B: Both of them
+===
+sequenceDiagram
+    autonumber
+    Alice->>+John: Hello John
+    loop Every minute
+        John-->>-Alice: Great!
+    end
+    alt is sick
+        Bob->>Alice: Not so good
+    else is well
+        Bob->>Alice: Fresh
+    end
+    opt Extra
+        Bob->>Alice: Thanks
+    end
+    par One
+        Alice->>Bob: a
+    and Two
+        Alice->>John: b
+    end
+    critical Must
+        Alice->John: c
+    option Else
+        Alice-->John: d
+    end
+    rect rgb(0, 0, 0)
+        Alice-xJohn: e
+        Alice--xJohn: f
+    end
+    activate John
+    deactivate John
+===
+sequenceDiagram
+    box Purple Two people
+        participant Big Server
+        participant web-app
+    end
+    Big Server->>web-app: Hello, nothing
+    create participant C
+    web-app->>C: New
+    destroy C
+    C->>web-app: Bye
+===
+classDiagram
+    class BankAccount {
+        +String owner
+        +deposit(amount)
+        -withdraw(amount) int
+    }
+    Animal <|-- Duck
+    Animal *-- Leg : has
+    Zoo o-- "many" Animal
+    Customer "1" --> "0..*" Ticket : buys
+    Shape <|.. Circle
+    A ..> B
+    A -- B
+    A .. B
+    Duck : +swim()
+    class Label["A label"]
+    <<interface>> Shape
+    note for Duck "can fly"
+===
+classDiagram
+    direction LR
+    namespace Shapes {
+        class Triangle
+        class Square {
+            double side
+        }
+    }
+    Triangle --|> Square
+    Square --* Triangle
+    class List~int~
+===
+stateDiagram-v2
+    [*] --> Still
+    Still --> [*]
+    Still --> Moving
+    Moving --> Still : stop
+    Moving --> Crash
+    Crash --> [*]
+    state "A long name" as long
+    long --> Still
+    Still : It does not move
+===
+stateDiagram-v2
+    direction LR
+    [*] --> First
+    state First {
+        [*] --> second
+        second --> [*]
+    }
+    state if_state <<choice>>
+    First --> if_state
+    if_state --> False: if n < 0
+    if_state --> True : if n >= 0
+    note right of First
+        Important information
+    end note
+    note left of True : This is the note
+===
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    ORDER ||--|{ LINE-ITEM : contains
+    CUSTOMER }|..|{ DELIVERY-ADDRESS : uses
+    CUSTOMER {
+        string name PK "the name"
+        int age
+    }
+    p[Person] {
+        string firstName
+    }
+    A |o--o| B : "is like"
+===
+gantt
+    dateFormat YYYY-MM-DD
+    title Adding a plan
+    excludes weekends
+    section A section
+    Completed task :done, des1, 2014-01-06, 2014-01-08
+    Active task :active, des2, 2014-01-09, 3d
+    Future task : des3, after des2, 5d
+    section Critical
+    Task in line :crit, done, 2014-01-06, 24h
+    Milestone :milestone, 2014-01-10, 0d
+===
+pie showData
+    title Key elements
+    "Calcium" : 42.96
+    "Potassium" : 50.05
+    "Iron" : 5
+===
+pie title Pets
+    "Dogs" : 386
+    "Cats" : 85
+===
+mindmap
+  root((mindmap))
+    Origins
+      Long history
+      ::icon(fa fa-book)
+    Research
+      On effectiveness<br/>and features
+      [Square]
+      (Round)
+    id{{Hexagon}}
+===
+timeline
+    title History
+    section Early
+        2002 : LinkedIn
+        2004 : Facebook : Google
+    section Late
+        2005 : YouTube
+             : Vimeo
+===
+gitGraph
+    commit
+    commit id: "Alpha"
+    branch develop
+    checkout develop
+    commit type: HIGHLIGHT
+    commit tag: "v1"
+    checkout main
+    merge develop tag: "v2"
+    commit
+===
+gitGraph
+    commit
+    branch a order: 2
+    commit
+    switch main
+    branch b
+    commit
+    checkout a
+    merge b
+===
+journey
+    title My working day
+    section Go to work
+      Make tea: 5: Me
+      Go upstairs: 3: Me
+      Do work: 1: Me, Cat
+===
+quadrantChart
+    title Reach of campaigns
+    x-axis Low Reach --> High Reach
+    y-axis Low --> High
+    quadrant-1 We should expand
+    quadrant-3 Look again
+    Campaign A: [0.3, 0.6]
+    Campaign B: [0.45, 0.23]
+===
+xychart-beta
+    title "Sales"
+    x-axis [jan, feb, mar]
+    y-axis "Revenue" 4000 --> 11000
+    bar [5000, 6000, 7500]
+    line [5000, 6000, 7500]
+===
+xychart-beta
+    x-axis "Years" 2000 --> 2010
+    line [1, 2.5, -3]

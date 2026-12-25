@@ -11,6 +11,7 @@ publish.workspace = true
 graph.workspace = true
 highlight.workspace = true
 latex.workspace = true
+mermaid.workspace = true
 live.workspace = true
 model.workspace = true
 serde.workspace = true

@@ -1,0 +1,61 @@
+# Planning
+* task board; kanban; board; to do list; cards; columns
+  kanban
+    Todo
+      [Read chapter 3]
+    Doing
+      [Write the summary]
+    Done
+      [Buy a notebook]
+* requirements; specification; requirement; must have
+  requirementDiagram
+      requirement speed {
+          id: 1
+          text: It answers within a second.
+          risk: high
+          verifymethod: test
+      }
+      element server {
+          type: program
+      }
+      server - satisfies -> speed
+* causes and effect; fishbone; ishikawa; reasons; why; cause
+  ishikawa
+      Late for school
+          People
+              Overslept
+          Way
+              Bus was full
+          Things
+              Alarm was off
+
+# Technology
+* system architecture; architecture; cloud; servers; infrastructure; network
+  architecture-beta
+      group app(cloud)[My app]
+      service web(server)[Website] in app
+      service db(database)[Database] in app
+      web:R -- L:db
+* blocks; block diagram; layout; grid; hardware
+  block-beta
+      columns 3
+      A["Input"] B["Work"] C["Output"]
+      A --> B
+      B --> C
+* data packet; packet; bits; header; bytes; protocol fields
+  packet-beta
+      0-15: "Source port"
+      16-31: "Destination port"
+      32-63: "Sequence number"
+* software in its surroundings; c4; context; system context; software architecture
+  C4Context
+      Person(user, "User")
+      System(app, "App", "What it does")
+      Rel(user, app, "uses")
+
+# Sets
+* sets that overlap; venn; overlap; common; sets; circles
+  venn-beta
+      set A["Birds"]
+      set B["Swimmers"]
+      union A,B["Ducks"]

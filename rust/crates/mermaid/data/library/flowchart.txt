@@ -1,0 +1,68 @@
+@ flowchart TD
+
+# Next
+* next step; step; box; process; then; add; arrow
+  {here:A[Start]} --> {new:B}[Next step]
+* decision; question; if; condition; branch; yes or no; choice; diamond
+  {here:A[Start]} --> {new:B}{Question?}
+  {new:B} -->|Yes| {new:C}[Do this]
+  {new:B} -->|No| {new:D}[Do that]
+* loop back; repeat; again; back; cycle
+  {here:A[Start]} -->|again| {other:B[Before]}
+* two ways at once; parallel; split; fork; both
+  {here:A[Start]} --> {new:B}[One] & {new:C}[Other]
+* end point; end; stop; finish; terminal; done
+  {here:A[Start]} --> {new:B}([End])
+
+# Arrows
+* arrow with words; label; text on arrow; labelled
+  {here:A[Start]} -->|words| {new:B}[Next step]
+* line; connection; without arrow; link
+  {here:A[One]} --- {new:B}[Other]
+* dotted arrow; dashed; optional; weak
+  {here:A[Start]} -.-> {new:B}[Maybe]
+* thick arrow; bold; strong; main way; important
+  {here:A[Start]} ==> {new:B}[Important]
+* both directions; two way; double arrow; exchange
+  {here:A[One]} <--> {new:B}[Other]
+* arrow with a cross; blocked; not allowed
+  {here:A[One]} --x {new:B}[Blocked]
+* arrow with a circle; dot
+  {here:A[One]} --o {new:B}[Other]
+
+# Shapes
+* round box; rounded; soft
+  {here:A[Start]} --> {new:B}(Round)
+* circle; round; point
+  {here:A[Start]} --> {new:B}((Circle))
+* double circle; two circles; final
+  {here:A[Start]} --> {new:B}(((Final)))
+* input or output; input; output; data; slanted; parallelogram
+  {here:A[Start]} --> {new:B}[/Input/]
+* storage; database shape; cylinder; disk; store; save
+  {here:A[Start]} --> {new:B}[(Storage)]
+* preparation; hexagon; prepare; six corners
+  {here:A[Start]} --> {new:B}{{Prepare}}
+* subprocess; subroutine; function; program; call
+  {here:A[Start]} --> {new:B}[[Subprocess]]
+* flag; comment; tag; asymmetric
+  {here:A[Start]} --> {new:B}>Comment]
+* manual work; trapezoid; by hand
+  {here:A[Start]} --> {new:B}[/By hand\]
+
+# Order
+* group; frame; box around; subgraph; area; section; department
+  subgraph {new:Group}[Group]
+      {new:B}[First] --> {new:C}[Second]
+  end
+* group sideways; group from left to right; subgraph left to right; direction
+  subgraph {new:Group}[Group]
+      direction LR
+      {new:B}[First] --> {new:C}[Second]
+  end
+* colour; color; fill; style; highlight; background
+  {here:A[Start]} --> {new:B}[In colour]
+  style {new:B} fill:#ffe08a,stroke:#b8860b,color:#222
+* link to a website; url; click; web; address
+  {here:A[Start]} --> {new:B}[Website]
+  click {new:B} "https://example.org" "Open it"

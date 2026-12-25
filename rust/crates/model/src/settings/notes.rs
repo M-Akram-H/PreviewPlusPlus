@@ -41,9 +41,21 @@ pub struct NoteSettings {
     pub formula_library: bool,
     /// Marks mistakes in formulas.
     pub check_formulas: bool,
+    /// Shows the diagrams and their building blocks above notes. Only one of the two libraries is there at a time.
+    pub diagram_library: bool,
+    pub check_diagrams: bool,
 }
 
 impl NoteSettings {
+    /// Opens or closes the library of formulas. There is only room for one.
+    pub fn show_formula_library(&mut self, is_shown: bool) {
+        (self.formula_library, self.diagram_library) = (is_shown, self.diagram_library && !is_shown);
+    }
+
+    pub fn show_diagram_library(&mut self, is_shown: bool) {
+        (self.diagram_library, self.formula_library) = (is_shown, self.formula_library && !is_shown);
+    }
+
     /// The smallest and the largest text.
     pub const SIZES: (u8, u8) = (12, 24);
     pub const WIDTHS: (u16, u16) = (480, 1100);
@@ -92,6 +104,8 @@ impl Default for NoteSettings {
             remote_images: false,
             formula_library: false,
             check_formulas: true,
+            diagram_library: false,
+            check_diagrams: true,
         }
     }
 }

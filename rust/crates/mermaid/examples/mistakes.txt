@@ -1,0 +1,373 @@
+flowchrt LR
+    A --> B
+=>
+flowchart LR
+    A --> B
+===
+flowchart LT
+    A --> B
+=>
+flowchart LR
+    A --> B
+===
+A[Start] --> B[End]
+=>
+flowchart TD
+A[Start] --> B[End]
+===
+flowchart LR
+    A -> B
+=>
+flowchart LR
+    A --> B
+===
+flowchart LR
+    A[One] => B[Two]
+=>
+flowchart LR
+    A[One] ==> B[Two]
+===
+flowchart LR
+    A[One] → B[Two]
+=>
+flowchart LR
+    A[One] --> B[Two]
+===
+flowchart LR
+    A[Start --> B
+=>
+flowchart LR
+    A[Start] --> B
+===
+flowchart LR
+    A[Start) --> B
+=>
+flowchart LR
+    A[Start] --> B
+===
+flowchart LR
+    A[f(x) = y] --> B
+=>
+flowchart LR
+    A["f(x) = y"] --> B
+===
+flowchart LR
+    A["He said "no" twice"] --> B
+=>
+flowchart LR
+    A["He said #quot;no#quot; twice"] --> B
+===
+flowchart LR
+    A[Start] --> end
+=>
+flowchart LR
+    A[Start] --> End
+===
+flowchart LR
+    A[Start] -->
+=>
+flowchart LR
+    A[Start] --> B[Next step]
+===
+flowchart LR
+    Step one --> B
+=>
+flowchart LR
+    StepOne[Step one] --> B
+===
+flowchart LR
+    A[One] B[Two]
+=>
+flowchart LR
+    A[One] --> B[Two]
+===
+flowchart LR
+    A[One] --> [Two]
+=>
+flowchart LR
+    A[One] --> B[Two]
+===
+flowchart LR
+    A --> B: yes
+=>
+flowchart LR
+    A -->|yes| B
+===
+flowchart LR
+    A -->|yes B
+=>
+flowchart LR
+    A -->|yes| B
+===
+flowchart LR
+    A --> |B[Two]
+=>
+flowchart LR
+    A --> B[Two]
+===
+flowchart LR
+    A -->|f(x)| B
+=>
+flowchart LR
+    A -->|"f(x)"| B
+===
+flowchart LR
+    A -- yes -> B
+=>
+flowchart LR
+    A -- yes --> B
+===
+flowchart LR
+    subgraph One
+        A --> B
+=>
+flowchart LR
+    subgraph One
+        A --> B
+    end
+===
+flowchart LR
+    A --> B
+    end
+=>
+flowchart LR
+    A --> B
+===
+flowchart LR
+    A[] --> B
+=>
+flowchart LR
+    A --> B
+===
+flowchart LR
+    A[One] --> B{Two}}
+=>
+flowchart LR
+    A[One] --> B{Two}
+===
+sequenceDiagram
+    Alice->>Bob Hello
+=>
+sequenceDiagram
+    Alice->>Bob: Hello
+===
+sequenceDiagram
+    Alice=>Bob: Hello
+=>
+sequenceDiagram
+    Alice->>Bob: Hello
+===
+sequenceDiagram
+    Alice Bob: Hello
+=>
+sequenceDiagram
+    Alice->> Bob: Hello
+===
+sequenceDiagram
+    loop Always
+        Alice->>Bob: Hello
+=>
+sequenceDiagram
+    loop Always
+        Alice->>Bob: Hello
+    end
+===
+sequenceDiagram
+    if it rains
+        Alice->>Bob: Stay
+    end
+=>
+sequenceDiagram
+    alt it rains
+        Alice->>Bob: Stay
+    end
+===
+sequenceDiagram
+    Note right Alice: Thinks
+=>
+sequenceDiagram
+    Note right of Alice: Thinks
+===
+sequenceDiagram
+    Alice->>Bob: first; second
+=>
+sequenceDiagram
+    Alice->>Bob: first#59; second
+===
+sequence
+    Alice->>Bob: Hello
+=>
+sequenceDiagram
+    Alice->>Bob: Hello
+===
+classDiagram
+    class Duck {
+        +swim()
+=>
+classDiagram
+    class Duck {
+        +swim()
+    }
+===
+classDiagram
+    Duck -> Animal
+=>
+classDiagram
+    Duck --> Animal
+===
+stateDiagram-v2
+    [*] -> Still
+=>
+stateDiagram-v2
+    [*] --> Still
+===
+stateDiagram-v2
+    Still -->
+=>
+stateDiagram-v2
+    Still --> [*]
+===
+stateDiagram-v2
+    state Big {
+        a --> b
+=>
+stateDiagram-v2
+    state Big {
+        a --> b
+    }
+===
+erDiagram
+    BOOK ||--o{ AUTHOR
+=>
+erDiagram
+    BOOK ||--o{ AUTHOR : has
+===
+erDiagram
+    BOOK ||--o{ AUTHOR : belongs to
+=>
+erDiagram
+    BOOK ||--o{ AUTHOR : "belongs to"
+===
+erDiagram
+    BOOK --> AUTHOR : has
+=>
+erDiagram
+    BOOK ||--o{ AUTHOR : has
+===
+erDiagram
+    BOOK {
+        title
+    }
+=>
+erDiagram
+    BOOK {
+        string title
+    }
+===
+gantt
+    section One
+    Read 2026-01-05, 3d
+=>
+gantt
+    section One
+    Read : 2026-01-05, 3d
+===
+pie
+    Dogs : 3
+=>
+pie
+    "Dogs" : 3
+===
+pie
+    "Dogs" 3
+=>
+pie
+    "Dogs" : 3
+===
+pie
+    "Dogs" : 3,5
+=>
+pie
+    "Dogs" : 3.5
+===
+pie
+    "Dogs" : 30%
+=>
+pie
+    "Dogs" : 30
+===
+pie
+    title: Pets
+    "Dogs" : 3
+=>
+pie
+    title Pets
+    "Dogs" : 3
+===
+mindmap
+  First
+  Second
+=>
+mindmap
+  First
+    Second
+===
+gitGraph
+    commit
+    checkout feature
+=>
+gitGraph
+    commit
+    branch feature
+===
+gitGraph
+    commit -m "Start"
+=>
+gitGraph
+    commit id: "Start"
+===
+gitGraph
+    commit
+    branch feature
+    commit
+    checkout main
+    merge featrue
+=>
+gitGraph
+    commit
+    branch feature
+    commit
+    checkout main
+    merge feature
+===
+quadrantChart
+    Tea [0.3, 0.8]
+=>
+quadrantChart
+    Tea: [0.3, 0.8]
+===
+quadrantChart
+    Tea: [30, 0.8]
+=>
+quadrantChart
+    Tea: [0.3, 0.8]
+===
+quadrantChart
+    Tea: 0.3, 0.8
+=>
+quadrantChart
+    Tea: [0.3, 0.8]
+===
+xychart-beta
+    bar 3, 5, 2
+=>
+xychart-beta
+    bar [3, 5, 2]
+===
+xychart-beta
+    x-axis [a, b, c]
+    bar [3, 5, 2
+=>
+xychart-beta
+    x-axis [a, b, c]
+    bar [3, 5, 2]

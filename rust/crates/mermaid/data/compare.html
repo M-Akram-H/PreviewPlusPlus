@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Checker and Mermaid</title>
+<!--
+  Gives every diagram of verdicts.json to the Mermaid of Preview++ and lists those about which it and the checker
+  disagree. How to use it:
+
+    cargo run -p mermaid --example diagram_verdicts -- 20 > crates/mermaid/data/verdicts.json
+    python3 -m http.server --directory crates
+
+  and open http://localhost:8000/mermaid/data/compare.html. The number says that only every 20th of the broken
+  ones is made. All of them take a few minutes.
+
+  Correct diagrams must never be in the list. Of the broken ones, some are not explained, and some that nobody
+  would write are refused only by one of both. The app marks what Mermaid refuses in any case.
+-->
+<p id="result">Comparing…</p>
+<pre id="list"></pre>
+<script src="../../ui/vendor/mermaid.min.js"></script>
+<script type="module">
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true });
+
+  /** What Mermaid has to say against a diagram, or null. */
+  async function problem(source) {
+    try {
+      await mermaid.parse(source);
+      return null;
+    } catch (error) {
+      return `${error.message ?? error}`.split("\n")[0];
+    }
+  }
+
+  const verdicts = await (await fetch("verdicts.json")).json();
+  const found = { "Correct, but refused": [], "Refused only by the checker": [], "The correction is not enough": [], "Not explained": [] };
+  for (const [index, [source, ours, fixed, line]] of verdicts.entries()) {
+    const theirs = await problem(source);
+    const kind = source.trimStart().split(/\s/)[0];
+    const entry = `${kind} | ${line ?? source}\n    checker: ${ours}\n    Mermaid: ${theirs}`;
+    if (line === null) {
+      if (ours || theirs) found["Correct, but refused"].push(entry);
+    } else if (ours && !theirs) found["Refused only by the checker"].push(entry);
+    else if (!ours && theirs) found["Not explained"].push(entry);
+    else if (theirs && fixed && await problem(fixed)) found["The correction is not enough"].push(entry);
+    if (index % 100 === 0) result.textContent = `${index} of ${verdicts.length}`;
+  }
+  result.textContent = `Done: ${verdicts.length} diagrams`;
+  list.textContent = Object.entries(found).map(([title, all]) => `${title}: ${all.length}\n\n${all.join("\n")}`).join("\n\n\n");
+</script>

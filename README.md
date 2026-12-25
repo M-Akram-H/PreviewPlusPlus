@@ -82,9 +82,14 @@ and about building from source, is in [rust/README.md](rust/README.md).
 ### Notes
 - **Markdown and LaTeX**: Live editor with slash commands. Math, tables and images show up right where you write them.
 - **Formulas without knowing LaTeX**: Pick from about 850 symbols, or type a word such as `/fraction`. Mistakes are explained, mostly with a button that corrects them.
+- **Diagrams without knowing Mermaid**: Pick a flowchart, sequence, mind map, plan, chart or one of many building blocks, and it fits itself into your diagram. `Tab` goes from word to word, the picture grows along below, and mistakes are explained with a button that corrects them.
 - **Vim motions**: Modes, counts, text objects and `.`. Off by default: **Settings → Markdown**.
 - **Linked notes**: `[[wikilinks]]` with suggestions, backlinks, `#tags` and a knowledge graph (`Ctrl+Alt+Shift+G`).
 - **Copy with Source (`Alt+Shift+C`)**: Paste a quote into a note with a link back to its page, or to the passage in a book.
+
+<p align="center">
+  <img src="screenshots/diagrams.png" alt="A flowchart, its source and the library of building blocks" width="100%" />
+</p>
 
 ### Code
 - **A small editor for any language**: Python, Rust, JavaScript, C, shell scripts, configuration files and whatever else is text open in colour, with line numbers.

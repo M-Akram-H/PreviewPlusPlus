@@ -1,0 +1,48 @@
+# Shares
+* pie with numbers; show data; values; legend with numbers
+  pie showData
+      title Pets
+      "Dogs" : 12
+      "Cats" : 9
+      "Fish" : 3
+* flows; sankey; streams; budget; energy; money
+  sankey-beta
+  Income,Rent,600
+  Income,Food,300
+  Income,Savings,100
+* tree map; treemap; areas; nested; disk space
+  treemap-beta
+  "Budget"
+      "Rent": 600
+      "Food": 300
+      "Fun": 100
+
+# Bars and lines
+* line chart; line; curve; graph of numbers; trend; course
+  xychart-beta
+      title "Temperature"
+      x-axis [Jan, Feb, Mar, Apr, May, Jun]
+      y-axis "Degrees" 0 --> 30
+      line [2, 4, 9, 14, 19, 23]
+* bars and a line; combined; bar and line; average
+  xychart-beta
+      title "Visitors"
+      x-axis [Mon, Tue, Wed, Thu]
+      y-axis "People" 0 --> 50
+      bar [20, 35, 30, 45]
+      line [20, 28, 31, 36]
+* bars from left to right; horizontal; horizontal bars; ranking
+  xychart-beta horizontal
+      title "Points"
+      x-axis [Ann, Ben, Cem]
+      y-axis "Points" 0 --> 20
+      bar [18, 12, 15]
+
+# Comparing
+* radar chart; radar; spider; web; skills; strengths
+  radar-beta
+      title Skills
+      axis a["Reading"], b["Writing"], c["Maths"], d["Sport"]
+      curve me["Me"]{4, 3, 5, 2}
+      curve you["You"]{3, 5, 2, 4}
+      max 5

@@ -7,7 +7,8 @@
 //! * `links` says where its links lead, `position` which line is at the top.
 //! * `rich` is what is different about rich text, `json` about JSON.
 //! * `vim` turns keys into commands, if that is wanted.
-//! * `completion` is the list next to the cursor, `math` helps with formulas.
+//! * `completion` is the list next to the cursor, `math` helps with formulas,
+//!   `diagrams` with Mermaid.
 //! * `code` is what is different about programs, `envelope` about files from Windows.
 //! * `finding` and `formatting` are what the find bar and the menus do.
 //! * `editing`, `format`, `typing`, `pairs`, `offsets` and `words` are plain text logic, with tests.
@@ -15,6 +16,7 @@
 mod armed;
 mod code;
 mod completion;
+mod diagrams;
 mod document;
 mod editing;
 mod editor;
