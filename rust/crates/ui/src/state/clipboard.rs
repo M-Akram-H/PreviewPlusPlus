@@ -45,15 +45,9 @@ impl App {
         let Some(project) = self.project() else { return };
         spawn_local(async move {
             match project.paste_files(&folder).await {
-                Ok(pasted) => {
-                    for (name, reason) in pasted.failures {
-                        self.explain(format!("Could Not Paste “{name}”"), reason);
-                    }
+                Ok(copies) => {
                     self.refresh_tree().await;
-                    if !pasted.paths.is_empty() {
-                        self.show_folder(&folder);
-                        self.choose_files(pasted.paths);
-                    }
+                    self.show_copies(&folder, "Paste", copies);
                 }
                 Err(error) => self.report(error),
             }

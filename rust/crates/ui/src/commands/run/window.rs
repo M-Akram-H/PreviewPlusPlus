@@ -26,6 +26,8 @@ impl Command {
             Self::ExitGroup => app.exit_group(),
             Self::OpenFile => app.pick_document(),
             Self::OpenWorkspace => app.pick_workspace(),
+            Self::ImportFiles => app.import_files(untrack(|| app.top_folder())),
+            Self::ImportFolder => app.import_folder(untrack(|| app.top_folder())),
             Self::QuickOpen => app.show_overlay(Overlay::QuickOpen { folder: None }),
             Self::FindInWorkspace => app.show_overlay(Overlay::Search { query: String::new() }),
             Self::Settings => app.show_overlay(Overlay::Settings),

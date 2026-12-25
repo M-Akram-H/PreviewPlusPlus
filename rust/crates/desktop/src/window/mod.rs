@@ -82,12 +82,22 @@ const FAREWELL: Duration = Duration::from_millis(400);
 /// A page that does not answer in this time never will.
 const PATIENCE: Duration = Duration::from_secs(3);
 
-/// Shows the app until the user closes the last window. `updated_from` is the version before an update.
-pub fn run(data: PathBuf, wishes: Vec<Wish>, updated_from: Option<String>) -> anyhow::Result<()> {
+/// Shows the app until the user closes the last window. `updated_from` is the version before an update, and
+/// `appimage` the file that the app was started from, if it was one.
+pub fn run(
+    data: PathBuf,
+    wishes: Vec<Wish>,
+    updated_from: Option<String>,
+    appimage: Option<PathBuf>,
+) -> anyhow::Result<()> {
     let events = event_loop();
-    let host = Arc::new(Desktop { windows: events.create_proxy() });
+    let host = Arc::new(Desktop {
+        windows: events.create_proxy(),
+        #[cfg(target_os = "linux")]
+        menu: appimage.clone().and_then(crate::appimage::Menu::of),
+    });
     let cache = dirs::cache_dir().unwrap_or_else(|| data.clone()).join(APP_ID);
-    let install = Install::here(cache);
+    let install = Install::here(cache, appimage);
     let program = install.program().map(PathBuf::from);
     let updater = Updater::new(&data, install);
     let backend = Backend::start(data.clone(), host, updater, |app| {

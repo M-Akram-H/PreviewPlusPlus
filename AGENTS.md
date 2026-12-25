@@ -71,7 +71,7 @@ cargo run -p cli -- serve --documents documents --data target/data
 ```
 
 [rust/README.md](rust/README.md#working-on-the-code) says what they need. CI runs them on Linux and Windows and
-builds both packages, see [.github/workflows](.github/workflows). How to publish a version is in
+builds all packages, see [.github/workflows](.github/workflows). How to publish a version is in
 [rust/packaging/RELEASING.md](rust/packaging/RELEASING.md).
 
 ---

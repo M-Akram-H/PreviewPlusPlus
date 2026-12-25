@@ -19,6 +19,19 @@ pub fn NewItems(parent: String) -> impl IntoView {
     }
 }
 
+/// Copies from anywhere on the computer.
+#[component]
+pub fn ImportItems(folder: String) -> impl IntoView {
+    let app = use_app();
+    let folder = StoredValue::new(folder);
+    untrack(|| app.can_import()).then(|| view! {
+        <MenuItem label="Import Files…" glyph=Glyph::Download press=move |()| app.import_files(folder.get_value()) />
+        {app.is_desktop().then(|| view! {
+            <MenuItem label="Import Folder…" press=move |()| app.import_folder(folder.get_value()) />
+        })}
+    })
+}
+
 #[component]
 pub fn PasteItem(folder: String) -> impl IntoView {
     let app = use_app();

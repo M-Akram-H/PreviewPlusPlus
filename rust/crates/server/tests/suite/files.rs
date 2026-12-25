@@ -10,6 +10,7 @@ use model::{
     search::{FindOptions, Place, Scan, SearchRequest, SearchResults, SearchStage},
 };
 use serde_json::json;
+use std::sync::atomic::Ordering;
 
 #[tokio::test]
 async fn files_can_be_organised() {
@@ -67,6 +68,28 @@ async fn files_are_copied_and_pasted() {
     let pasted: Pasted = app.post(&app.at("paste?path="), &()).await.json();
     assert_eq!(pasted.paths, ["a copy.md", "W1 copy"]);
     assert!(app.post(&app.at("copied"), &["../x"]).await.status.is_client_error());
+}
+
+#[tokio::test]
+async fn files_and_folders_from_anywhere_are_imported() {
+    let app = TestApp::start().await;
+    app.write("W1/b.md", "mine");
+    let elsewhere = tempfile::tempdir().unwrap();
+    let course = elsewhere.path().join("Course");
+    std::fs::create_dir_all(course.join("deep")).unwrap();
+    std::fs::write(course.join("deep/Slides.pdf"), "slides").unwrap();
+    std::fs::write(elsewhere.path().join("b.md"), "theirs").unwrap();
+    let sources = [elsewhere.path().join("b.md"), course.clone(), elsewhere.path().join("gone.md")];
+    assert_eq!(app.post(&app.at("import?path=W1"), &sources).await.status, StatusCode::FORBIDDEN, "in a browser");
+
+    app.desktop.is_there.store(true, Ordering::Relaxed);
+    let imported: Pasted = app.post(&app.at("import?path=W1"), &sources).await.json();
+    assert_eq!(imported.paths, ["W1/b copy.md", "W1/Course"]);
+    assert_eq!(imported.failures.len(), 1, "the others are there anyway");
+    assert_eq!((app.read("W1/b.md").as_str(), app.read("W1/b copy.md").as_str()), ("mine", "theirs"));
+    assert_eq!(app.read("W1/Course/deep/Slides.pdf"), "slides");
+    assert!(course.join("deep/Slides.pdf").exists(), "copied, not moved");
+    assert!(app.post(&app.at("import?path=../"), &sources).await.json::<Pasted>().paths.is_empty());
 }
 
 #[tokio::test]

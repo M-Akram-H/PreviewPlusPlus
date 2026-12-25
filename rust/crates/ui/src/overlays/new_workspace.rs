@@ -20,7 +20,7 @@ pub fn NewWorkspaceDialog() -> impl IntoView {
     let is_native = app.capabilities.with_untracked(|capabilities| capabilities.native_dialogs);
     let pick = move |_| {
         spawn_local(async move {
-            match api::pick_folder(untrack(|| app.dialog_folder()).as_deref()).await {
+            match api::pick_folder("Choose a folder with documents", untrack(|| app.dialog_folder()).as_deref()).await {
                 Ok(Some(path)) => folder.set(Some(path)),
                 Ok(None) => {}
                 Err(error) => app.report(error),

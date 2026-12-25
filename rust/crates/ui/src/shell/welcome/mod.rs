@@ -59,6 +59,18 @@ pub fn Welcome() -> impl IntoView {
             </div>
             <div class="welcome-hints">{HINTS.map(hint).collect_view()}</div>
             <div class="welcome-hints">{hint((Command::Shortcuts, "Keyboard Shortcuts"))}</div>
+            <Show when=move || app.capabilities.with(|capabilities| capabilities.in_menu == Some(false))>
+                <div class="welcome-buttons">
+                    <button
+                        type="button"
+                        title="Then you find Preview++ in the menu of your system and in “Open With”"
+                        on:click=move |_| app.put_in_menu(true)
+                    >
+                        <Icon glyph=Glyph::Plus />
+                        "Add to the App Menu"
+                    </button>
+                </div>
+            </Show>
             <Show when=move || app.is_solo()>
                 <Recents />
             </Show>

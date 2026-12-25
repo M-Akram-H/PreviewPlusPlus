@@ -3,6 +3,7 @@
 //! It is a few windows around the same server that runs in a container, so both look and work
 //! alike. What only a desktop can do is added in here:
 //!
+//! * `appimage` finds the web view when the app is one file that needs no installation.
 //! * `backend` runs the server, on a port and with a token only this app knows.
 //! * `files` passes files to other programs: the clipboard, the file manager, "Open With".
 //! * `floating` is the program behind a window that stays above all others.
@@ -15,6 +16,8 @@
 // Without this, Windows opens a console next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "linux")]
+mod appimage;
 mod backend;
 mod files;
 mod floating;
@@ -63,20 +66,30 @@ fn main() {
 
 fn run(arguments: Arguments) -> anyhow::Result<()> {
     if arguments.floating {
+        enter_appimage();
         return floating::run();
     }
     if arguments.updated_from.is_some() {
         restart::wait_for_predecessor();
     }
     let data = match arguments.data {
-        Some(data) => data,
+        Some(data) => std::path::absolute(data)?,
         None => storage::data_folder().context("There is no folder for app data on this system")?,
     };
     let wishes = wishes::collect(&arguments.paths, &arguments.wish);
+    let appimage = enter_appimage();
     if handover::to_running_app(&data, &wishes) {
         return Ok(());
     }
-    window::run(data, wishes, arguments.updated_from)
+    window::run(data, wishes, arguments.updated_from, appimage)
+}
+
+/// Makes the app ready to run from an AppImage, if it does, and returns that.
+fn enter_appimage() -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    return appimage::enter();
+    #[cfg(not(target_os = "linux"))]
+    None
 }
 
 #[cfg(test)]

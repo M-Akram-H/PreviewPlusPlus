@@ -1,4 +1,4 @@
-# Builds both packages and prepares the release with them, as a draft. Nobody is offered the version until the
+# Builds all packages and prepares the release with them, as a draft. Nobody is offered the version until the
 # draft is published. It starts with the button “Run workflow”. It must not start with a tag, because publishing
 # the draft makes one. See rust/packaging/RELEASING.md.
 name: Release
@@ -47,10 +47,11 @@ jobs:
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)"
           tag="fedora-v$version"
           mkdir files
-          cp packages/fedora/*.rpm packages/windows/*-setup.exe files/
+          cp packages/fedora/*.rpm packages/windows/*-setup.exe packages/appimage/*.AppImage files/
           cd files
           # The names have to match the version, or installed apps never find them.
-          ls previewplusplus-"$version"-*.x86_64.rpm previewplusplus-"$version"-x86_64-setup.exe
+          ls previewplusplus-"$version"-*.x86_64.rpm previewplusplus-"$version"-x86_64-setup.exe \
+            previewplusplus-x86_64.AppImage
           sha256sum -- * > SHA256SUMS
           gh release create "$tag" ./* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
-            --title "Preview++ $version for Windows and Fedora 45" --notes-file ../rust/packaging/RELEASE_NOTES.md
+            --title "Preview++ $version for Windows and Linux" --notes-file ../rust/packaging/RELEASE_NOTES.md

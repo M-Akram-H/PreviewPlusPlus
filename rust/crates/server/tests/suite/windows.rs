@@ -55,6 +55,15 @@ async fn files_from_outside_get_a_window_of_their_own() {
 }
 
 #[tokio::test]
+async fn an_app_that_needs_no_installation_can_get_into_the_menu() {
+    let app = TestApp::start().await;
+    for is_wanted in [true, false] {
+        assert_eq!(app.put("/api/menu", &is_wanted).await.status, StatusCode::OK);
+        assert_eq!(app.get("/api/capabilities").await.json::<Capabilities>().in_menu, Some(is_wanted));
+    }
+}
+
+#[tokio::test]
 async fn nobody_is_asked_who_does_not_want_it() {
     let app = TestApp::start().await;
     app.write("a.md", "");

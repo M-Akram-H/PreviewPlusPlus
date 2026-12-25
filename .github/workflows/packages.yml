@@ -1,4 +1,5 @@
-# Builds what people install: the package for Fedora and the installer for Windows.
+# Builds what people install: the installer for Windows, the package for Fedora, and the AppImage for all other
+# Linux systems.
 name: Packages
 
 on:
@@ -32,6 +33,57 @@ jobs:
           name: fedora
           path: rust/packages/previewplusplus-*.rpm
           if-no-files-found: error
+
+  appimage:
+    name: AppImage
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build --file packaging/appimage/Dockerfile --output packages .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: rust/packages/previewplusplus-*.AppImage
+          if-no-files-found: error
+
+  appimage-elsewhere:
+    name: AppImage on ${{ matrix.system }}
+    needs: appimage
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Ubuntu 22.04, image: "ubuntu:22.04" }
+          - { system: Ubuntu 26.04, image: "ubuntu:26.04" }
+          - { system: Debian 12, image: "debian:12" }
+          - { system: Debian 13, image: "debian:13" }
+          - { system: Fedora, image: "fedora:latest" }
+          - { system: Arch Linux, image: "archlinux:latest" }
+          - { system: openSUSE, image: "opensuse/tumbleweed:latest" }
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: appimage
+          path: rust/packages
+      - name: Open documents with it
+        run: |
+          command -v convert || sudo apt-get install --yes --no-install-recommends imagemagick
+          chmod +x packages/*.AppImage
+          packaging/appimage/try.sh packages/previewplusplus-x86_64.AppImage "docker.io/${{ matrix.image }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: appimage-looks-${{ strategy.job-index }}
+          path: rust/packages/*.png
 
   windows:
     name: Windows

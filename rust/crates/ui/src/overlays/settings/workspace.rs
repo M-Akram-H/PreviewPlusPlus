@@ -101,7 +101,7 @@ fn FolderSection(id: Uuid) -> impl IntoView {
         }
         let start = root.get_untracked();
         spawn_local(async move {
-            match api::pick_folder(start.as_deref()).await {
+            match api::pick_folder("Choose a folder with documents", start.as_deref()).await {
                 Ok(Some(path)) => link(path),
                 Ok(None) => {}
                 Err(error) => app.report(error),

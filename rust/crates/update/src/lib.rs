@@ -23,7 +23,7 @@ mod version;
 pub use download::{Download, Package};
 pub use error::{Result, UpdateError};
 pub use github::{GitHub, Incoming, Source};
-pub use install::{Fedora, Install, Windows};
+pub use install::{AppImage, Fedora, Install, Windows};
 pub use release::{File, Release, read_releases};
 pub use updater::Updater;
 pub use version::Version;

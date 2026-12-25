@@ -19,6 +19,8 @@ impl Command {
             Self::NewNote => "New Untitled Markdown Note",
             Self::OpenFile => "Open File…",
             Self::OpenWorkspace => "Open Workspace Folder…",
+            Self::ImportFiles => "Import Files…",
+            Self::ImportFolder => "Import Folder…",
             Self::QuickOpen => "Quick Open in Workspace…",
             Self::ReopenClosed => "Reopen Closed Tab",
             Self::NewGroup => "New Group…",

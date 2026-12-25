@@ -14,6 +14,7 @@
   <a href="https://github.com/M-Akram-H/PreviewPlusPlus-Rust/actions/workflows/ci.yml"><img src="https://github.com/M-Akram-H/PreviewPlusPlus-Rust/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later" /></a>
   <img src="https://img.shields.io/badge/Windows-10%20and%2011-0078D4" alt="Windows 10 and 11" />
+  <img src="https://img.shields.io/badge/Linux-AppImage-FCC624" alt="Linux, as an AppImage" />
   <img src="https://img.shields.io/badge/Fedora-45-51A2DA" alt="Fedora 45" />
 </p>
 
@@ -36,7 +37,25 @@ and open it. It installs for you alone, so it needs no administrator.
 The installer isn't signed, so Windows may say that it “protected your PC”. Choose **More info**, then
 **Run anyway**.
 
-### Fedora 45
+### Linux
+
+Download [`previewplusplus-x86_64.AppImage`](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest/download/previewplusplus-x86_64.AppImage).
+It is one file that contains all it needs, so there is nothing to install. Put it where you want to keep it, allow
+it to run, and open it:
+
+```bash
+chmod +x previewplusplus-x86_64.AppImage
+./previewplusplus-x86_64.AppImage
+```
+
+In many file managers this works without a terminal: right-click, **Properties**, **Executable as Program**, then
+double-click. **Add to the App Menu** on the start page then gives it an entry in your menu, a place in “Open
+With”, and the command `ppp`.
+
+It runs on Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36, and everything newer, also on Arch, Manjaro and
+openSUSE Tumbleweed. More about that is in [rust/README.md](rust/README.md#on-any-other-linux).
+
+### Fedora 45, as a package
 
 Download `previewplusplus-….fc45.x86_64.rpm` from the [newest release](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest), then:
 
@@ -68,6 +87,7 @@ and about building from source, is in [rust/README.md](rust/README.md).
 - **Solo windows or workspaces**: Open one file on its own, or keep each course in a numbered workspace with groups.
 - **Split panes**: Drag a tab to the side of a document, or press `Ctrl+\`.
 - **Find anything**: Quick Open (`Ctrl+T`), search inside every file (`Ctrl+Shift+F`), hold `Ctrl` over a file to preview it.
+- **Import**: **File → Import Files…** and **Import Folder…** copy whatever you choose into your workspace.
 - **Terminal (`Ctrl+J`)**: Your own shell below or beside the document, with `ppp` ready for coding agents.
 - **Picture in Picture (`Alt+Shift+P`)**: Float any document while you work elsewhere.
 - **Picks up where you left off**: `Ctrl+Shift+T` reopens closed tabs and windows, even after a restart.
@@ -110,7 +130,8 @@ because browsers keep a few for themselves.
 
 ## `ppp` CLI
 
-`ppp` comes with the app, on Windows if you leave its box ticked in the installer.
+`ppp` comes with the app, on Windows if you leave its box ticked in the installer. The AppImage brings it along
+when you add it to the app menu.
 
 ```text
 ppp                                      Open Preview++

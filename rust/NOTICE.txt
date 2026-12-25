@@ -16,5 +16,10 @@ Mermaid 12.4.1     MIT License           https://mermaid.js.org
                    crates/ui/vendor/Mermaid-LICENSE.txt
 
 The Rust packages the app is built from are listed in Cargo.lock, each with its own license.
-`cargo xtask licenses` prints all the texts. The Fedora package and the installer for
-Windows contain them as THIRD-PARTY-LICENSES.txt.
+`cargo xtask licenses` prints all the texts. The Fedora package, the AppImage and the
+installer for Windows contain them as THIRD-PARTY-LICENSES.txt.
+
+The AppImage also contains WebKitGTK, GTK and other libraries of Ubuntu 22.04, unchanged but for
+the folders they look in. Their licenses are in its folder usr/share/doc, and their source code is
+at https://packages.ubuntu.com/jammy. It begins with the runtime of AppImage (MIT License),
+https://github.com/AppImage/type2-runtime

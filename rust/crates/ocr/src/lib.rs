@@ -1,6 +1,6 @@
 //! Reads text in scanned pages and photos.
 //!
-//! Recognition runs on this machine: in Tesseract, which Fedora and Debian package, and on Windows in
+//! Recognition runs on this machine: in Tesseract, which all distributions package, and on Windows in
 //! what the system brings along. Without them the app works as usual and simply does not offer OCR.
 
 #[cfg(windows)]
@@ -20,7 +20,12 @@ use tesseract as engine;
 
 #[derive(Debug, thiserror::Error)]
 pub enum OcrError {
-    #[cfg_attr(not(windows), error("Text recognition needs Tesseract. On Fedora: sudo dnf install tesseract"))]
+    #[cfg_attr(
+        not(windows),
+        error(
+            "Text recognition needs Tesseract. Install the package “tesseract”, which Ubuntu and Debian call “tesseract-ocr”"
+        )
+    )]
     #[cfg_attr(
         windows,
         error(

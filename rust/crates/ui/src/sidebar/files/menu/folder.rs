@@ -1,4 +1,4 @@
-use super::shared::{InfoItem, NewItems, PasteItem, PathItems, RenameItems, RevealItem, TrashItem};
+use super::shared::{ImportItems, InfoItem, NewItems, PasteItem, PathItems, RenameItems, RevealItem, TrashItem};
 use crate::{
     state::{Overlay, use_app},
     widgets::{Glyph, MenuItem, MenuLine},
@@ -19,6 +19,7 @@ pub fn FolderItems(path: String) -> impl IntoView {
     let find = move |()| app.show_overlay(Overlay::QuickOpen { folder: Some(path.get_value()) });
     view! {
         <NewItems parent=path.get_value() />
+        <ImportItems folder=path.get_value() />
         <MenuLine />
         <MenuItem label="Find in Folder…" glyph=Glyph::Search press=find />
         <RevealItem paths=vec![path.get_value()] />

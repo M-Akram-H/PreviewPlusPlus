@@ -45,6 +45,9 @@ pub enum Command {
     NewNote,
     OpenFile,
     OpenWorkspace,
+    /// Copies files from anywhere into the workspace.
+    ImportFiles,
+    ImportFolder,
     QuickOpen,
     /// The last tab, or the last window if that was closed later.
     ReopenClosed,

@@ -1,0 +1,7 @@
+#!/bin/sh
+# The first thing in the AppImage that is started. Called by the name `ppp`, through a link, it is that command.
+here="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+case "${ARGV0##*/}" in
+    ppp) exec "$here/usr/bin/ppp" "$@" ;;
+    *) exec "$here/usr/bin/previewplusplus" "$@" ;;
+esac

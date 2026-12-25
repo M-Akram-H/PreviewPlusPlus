@@ -24,6 +24,10 @@ pub async fn capabilities() -> Result<Capabilities> {
     get("/api/capabilities").await
 }
 
+pub async fn put_in_menu(is_wanted: bool) -> Result<()> {
+    put("/api/menu", &is_wanted).await
+}
+
 pub async fn settings() -> Result<Settings> {
     get("/api/settings").await
 }

@@ -57,6 +57,11 @@ impl Project {
         post(&self.about("paste", folder), &()).await
     }
 
+    /// Puts copies of files and folders from anywhere on the computer into a folder.
+    pub async fn import(self, sources: &[String], folder: &str) -> Result<Pasted> {
+        post(&self.about("import", folder), &sources).await
+    }
+
     /// The programs that can open a file.
     pub async fn apps(self, path: &str) -> Result<Vec<OtherApp>> {
         get(&self.about("apps", path)).await

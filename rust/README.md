@@ -4,7 +4,7 @@ Read and annotate PDFs, and write linked notes next to them. Preview++ opens a f
 Markdown notes, EPUB books, rich text and pictures as one workspace. Everything stays on your computer
 and works without an internet connection.
 
-This is Preview++ for **Windows**, **Fedora 45** and the **browser**, written in Rust. The original is a
+This is Preview++ for **Windows**, **Linux** and the **browser**, written in Rust. The original is a
 [native app for macOS](https://github.com/CptChangotra/PreviewPlusPlus). What it can do is in the
 [README of the project](../README.md), how to run and build it is in this one.
 
@@ -82,12 +82,40 @@ The desktop app keeps its own data in `~/.local/share/previewplusplus` and moves
 system's trash. Scanned pages can be read when `tesseract` is installed. In GNOME's file manager, the
 space bar shows notes and books at a glance.
 
-### Updates
+## On any other Linux
+
+[`previewplusplus-x86_64.AppImage`](https://github.com/M-Akram-H/PreviewPlusPlus-Rust/releases/latest/download/previewplusplus-x86_64.AppImage)
+is one file that contains the app and the web view it needs. Allow it to run and open it. Nothing is installed, and
+deleting the file removes the app. Your documents and the app's own data in `~/.local/share/previewplusplus` stay.
+
+- **Which systems:** all with glibc 2.35 or newer, on Intel and AMD computers (x86-64). That is Ubuntu 22.04,
+  Linux Mint 21, Debian 12, Fedora 36, RHEL 10 and everything newer, and those that are always new, such as Arch,
+  Manjaro and openSUSE Tumbleweed. Alpine Linux has no glibc, and NixOS starts it with `appimage-run`.
+- **In the menu:** “Add to the App Menu” on the start page makes an entry for you alone, in `~/.local/share`, and
+  the command `ppp` in `~/.local/bin`. If you move the file, start it once from there, and the entry follows.
+  Settings, Updates, takes it out again.
+- **Updates** work as everywhere: the new version takes the place of the old file. It has to be in a folder that
+  you may change.
+- **If it does not start** and says something about FUSE, install the package `fuse3`, or start it with
+  `--appimage-extract-and-run`.
+- **Scans** can be read when `tesseract` is installed, which some systems call `tesseract-ocr`. Photos in HEIC need
+  the tools of `libheif`, which Ubuntu and Debian call `libheif-examples`.
+
+To build it yourself, you need Docker:
+
+```bash
+docker build --file packaging/appimage/Dockerfile --output packages .
+```
+
+`packaging/appimage/try.sh packages/previewplusplus-x86_64.AppImage docker.io/library/debian:13` then tries it on
+another system, in a container.
+
+## Updates
 
 Once a day the app asks GitHub for the list of releases, and shows a strip at the lower edge when
 there is a newer version, pre-releases included. “Download and install” does the rest: it downloads
 while you go on working, checks the file, installs it, and starts again with the same documents. Fedora
-asks for your password, Windows does not need to. If something is unsaved or unfinished, it waits for you to press “Restart and install”.
+asks for your password, the others do not need to. If something is unsaved or unfinished, it waits for you to press “Restart and install”.
 
 - **Asking right away:** the menu at the top left, File, “Check for Updates…”.
 - **While it downloads:** “Pause” and “Resume” do what they say. If the internet goes away, the

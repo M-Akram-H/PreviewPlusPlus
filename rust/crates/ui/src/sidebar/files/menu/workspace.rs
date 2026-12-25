@@ -1,4 +1,4 @@
-use super::shared::{NewItems, PasteItem, RevealItem};
+use super::shared::{ImportItems, NewItems, PasteItem, RevealItem};
 use crate::{
     commands::{Command, CommandItem},
     state::use_app,
@@ -17,7 +17,8 @@ pub fn WorkspaceItems() -> impl IntoView {
     let folder = untrack(|| app.top_folder());
     let pasted = folder.clone();
     view! {
-        <NewItems parent=folder />
+        <NewItems parent=folder.clone() />
+        <ImportItems folder />
         <MenuLine />
         {(!has_folder).then(|| view! { <CommandItem command=Command::OpenWorkspace /> <MenuLine /> })}
         <CommandItem command=Command::QuickOpen title="Find in Workspace…" />

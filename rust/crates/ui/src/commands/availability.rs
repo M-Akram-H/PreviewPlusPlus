@@ -49,6 +49,7 @@ impl Command {
             }
             Self::SignOut => app.capabilities.with(|capabilities| capabilities.password),
             Self::QuickOpen => true,
+            Self::ImportFiles | Self::ImportFolder => app.can_import(),
             Self::FindInWorkspace => app.workspace.get().is_some(),
             Self::PictureInPicture => app.focused_path().is_some_and(|path| app.can_float(&path)),
             Self::GraphView => app.current_group().is_none() && app.home().is_some(),
@@ -161,6 +162,7 @@ impl Command {
             Self::NewGroup => app.current_group().is_none(),
             Self::ExitGroup => app.current_group().is_some(),
             Self::SaveAs => is_rich(app),
+            Self::ImportFolder => app.is_desktop(),
             Self::Space(space) => app.settings.with(|settings| settings.views.is_visible(space)),
             _ => true,
         }

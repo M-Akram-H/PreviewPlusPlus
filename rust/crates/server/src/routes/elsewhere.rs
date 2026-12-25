@@ -4,13 +4,17 @@
 //! Swift: FileOperationHelpers.swift
 
 use super::{At, Shared, blocking, in_project};
-use crate::{App, error::Result};
+use crate::{
+    App,
+    error::{AppError, Result},
+};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
 use library::{Folder, paste, places_in, search_places};
 use model::{
+    app::ErrorCode,
     file::{OtherApp, Pasted},
     quick_open::FoundFile,
 };
@@ -54,20 +58,45 @@ pub async fn has_copied(State(app): Shared) -> Result<Json<bool>> {
 /// Puts copies of the files on the clipboard into a folder.
 pub async fn paste_into(State(app): Shared, Path(id): Path<Uuid>, Query(folder): Query<At>) -> Result<Json<Pasted>> {
     in_project(app, id, move |app, project| {
-        let mut pasted = Pasted::default();
-        for source in app.config.host.copied_files() {
-            match paste(&project.folder, &source, &folder.path) {
-                Ok(path) => pasted.paths.push(path),
-                Err(error) => {
-                    let name = source.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                    pasted.failures.push((name, error.to_string()));
-                }
-            }
-        }
+        let copies = copy_in(&project.folder, app.config.host.copied_files(), &folder.path);
         project.touch();
-        Ok(Json(pasted))
+        Ok(Json(copies))
     })
     .await
+}
+
+/// Puts copies of files and folders from anywhere on the computer into a folder. The user has just chosen
+/// them in a dialog of the system.
+pub async fn import(
+    State(app): Shared,
+    Path(id): Path<Uuid>,
+    Query(folder): Query<At>,
+    Json(sources): Json<Vec<PathBuf>>,
+) -> Result<Json<Pasted>> {
+    if !app.config.host.is_available() {
+        // Such a server only gives out the files in its own folder.
+        return Err(AppError::new(ErrorCode::Forbidden, "Only the desktop app can reach other folders."));
+    }
+    in_project(app, id, move |_, project| {
+        let copies = copy_in(&project.folder, sources, &folder.path);
+        project.touch();
+        Ok(Json(copies))
+    })
+    .await
+}
+
+fn copy_in(folder: &Folder, sources: Vec<PathBuf>, destination: &str) -> Pasted {
+    let mut copies = Pasted::default();
+    for source in sources {
+        match paste(folder, &source, destination) {
+            Ok(path) => copies.paths.push(path),
+            Err(error) => {
+                let name = source.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                copies.failures.push((name, error.to_string()));
+            }
+        }
+    }
+    copies
 }
 
 pub async fn apps(State(app): Shared, Path(id): Path<Uuid>, Query(at): Query<At>) -> Result<Json<Vec<OtherApp>>> {

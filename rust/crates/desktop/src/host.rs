@@ -1,10 +1,13 @@
 //! What the server may ask the desktop to do.
 
+#[cfg(target_os = "linux")]
+use crate::appimage::Menu;
 use crate::{files, window::Request};
 use model::{document::DocumentKind, file::OtherApp, floating::FloatingSize, window::Start};
 use rfd::FileDialog;
 use server::Host;
 use std::{
+    io,
     path::{Path, PathBuf},
     sync::mpsc,
     time::Duration,
@@ -17,6 +20,9 @@ const PATIENCE: Duration = Duration::from_secs(5);
 
 pub struct Desktop {
     pub windows: EventLoopProxy<Request>,
+    /// Only for an AppImage.
+    #[cfg(target_os = "linux")]
+    pub menu: Option<Menu>,
 }
 
 impl Desktop {
@@ -31,14 +37,14 @@ impl Host for Desktop {
         true
     }
 
-    fn pick_folder(&self, start: Option<&Path>) -> Option<PathBuf> {
-        dialog("Choose a folder with documents", start).pick_folder()
+    fn pick_folder(&self, title: &str, start: Option<&Path>) -> Option<PathBuf> {
+        dialog(title, start).pick_folder()
     }
 
-    fn pick_documents(&self, start: Option<&Path>) -> Vec<PathBuf> {
+    fn pick_files(&self, title: &str, start: Option<&Path>) -> Vec<PathBuf> {
         let extensions: Vec<&str> = DocumentKind::FILES.iter().flat_map(|kind| kind.extensions()).copied().collect();
         // Code has more endings than a filter can show, and some files have none.
-        let dialog = dialog("Open documents", start).add_filter("All files", &["*"]);
+        let dialog = dialog(title, start).add_filter("All files", &["*"]);
         dialog.add_filter("Documents", &extensions).pick_files().unwrap_or_default()
     }
 
@@ -97,6 +103,22 @@ impl Host for Desktop {
 
     fn restart(&self) {
         self.ask(Request::Restart);
+    }
+
+    fn is_in_menu(&self) -> Option<bool> {
+        #[cfg(target_os = "linux")]
+        return self.menu.as_ref().map(Menu::is_there);
+        #[cfg(not(target_os = "linux"))]
+        None
+    }
+
+    #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+    fn put_in_menu(&self, is_wanted: bool) -> io::Result<()> {
+        #[cfg(target_os = "linux")]
+        if let Some(menu) = &self.menu {
+            return if is_wanted { menu.add() } else { menu.remove() };
+        }
+        Ok(())
     }
 }
 

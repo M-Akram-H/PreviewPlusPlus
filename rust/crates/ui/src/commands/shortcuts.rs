@@ -117,6 +117,8 @@ impl Command {
             Self::Underline => Keys::ctrl("u"),
             Self::Shortcuts => Keys::ctrl("k"),
             Self::NewNote
+            | Self::ImportFiles
+            | Self::ImportFolder
             | Self::ExitGroup
             | Self::ToggleTools
             | Self::DockTerminal(_)

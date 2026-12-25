@@ -18,6 +18,9 @@ pub struct Capabilities {
     pub terminal: bool,
     /// Tesseract is installed, so scanned pages can be read.
     pub ocr: bool,
+    /// Whether the app is in the system's menu. `None` where an installer sees to that.
+    #[serde(default)]
+    pub in_menu: Option<bool>,
     /// The user signs in with a password, so "Sign out" makes sense.
     pub password: bool,
     /// Where the user was last, on this or any other device.

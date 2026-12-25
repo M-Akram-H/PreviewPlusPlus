@@ -50,7 +50,7 @@ Each has one job. Arrows only point downwards: nothing in a lower row knows abou
 | | `model` | the types that server and interface exchange |
 
 `xtask` builds the interface and collects the licenses of the libraries. `packaging` holds the Fedora
-package, the installer for Windows and the plugin for previews in GNOME's file manager. `run.sh` compiles in the same container as
+package, the AppImage for all other Linux systems, the installer for Windows and the plugin for previews in GNOME's file manager. `run.sh` compiles in the same container as
 the package and opens the app from `target`.
 
 ## Inside the interface
@@ -91,8 +91,8 @@ functions:
 | `ocr` | Tesseract | Windows' text recognition |
 | `pictures`, for HEIC | the programs of libheif | Windows' decoders |
 | `shell` | the login shell | PowerShell |
-| `update/src/install` | `dnf` | the installer, which asks nothing |
-| `packaging` | an RPM for everybody on the computer | an installer for one user |
+| `update/src/install` | `dnf`, or the new AppImage takes the place of the old one | the installer, which asks nothing |
+| `packaging` | an RPM for everybody on the computer, or one file that needs no installation | an installer for one user |
 
 Paths have `/` in the interface and in the database on both systems, `library::path_text` sees to that.
 Only what the system itself gets to see has `\`. Windows locks a program while it runs, so the installer
@@ -124,6 +124,10 @@ system's dialog, because WebKit does not let a page print that is still listenin
 
 The terminal is a shell of the server's crate `shell`. Its characters travel over a web socket,
 `crates/terminal` keeps the screen, and the interface draws it. Only the desktop app has it.
+
+**The AppImage** brings its own web view along, which looks for its parts below the folder the app is in.
+`desktop/src/appimage` goes there at the start, and `packaging/appimage/bundle.sh` decides what is inside and what
+comes from the system: the C library, and all that has to fit to the graphics card.
 
 ## Who draws
 
@@ -212,7 +216,7 @@ them.
 | `schedule` | once a day, also when the app is started ten times |
 | `folder`, `download` | fetches a package to a folder only the user can open, and checks it |
 | `patience` | how long a download waits before it tries to go on without a connection |
-| `install` | which kind of installation this is, and how `dnf` or the installer replaces it |
+| `install` | which kind of installation this is, and how `dnf`, the installer or a new AppImage replaces it |
 | `updater` | the step an update has come to. Everything goes through it |
 
 A download can be paused, and waits by itself when the connection is lost. What has arrived stays, and

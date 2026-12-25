@@ -163,6 +163,7 @@ pub fn request(method: Method, address: &str) -> axum::http::request::Builder {
 pub struct Desktop {
     /// Without it, the server is one for browsers.
     pub is_there: AtomicBool,
+    pub is_in_menu: AtomicBool,
     pub opened: Mutex<Vec<Start>>,
     /// The ids of the floating windows, and how many there were before.
     pub floating: Mutex<Vec<(Uuid, usize)>>,
@@ -178,10 +179,10 @@ impl Host for Desktop {
     fn is_available(&self) -> bool {
         self.is_there.load(Ordering::Relaxed)
     }
-    fn pick_folder(&self, _: Option<&Path>) -> Option<PathBuf> {
+    fn pick_folder(&self, _: &str, _: Option<&Path>) -> Option<PathBuf> {
         None
     }
-    fn pick_documents(&self, _: Option<&Path>) -> Vec<PathBuf> {
+    fn pick_files(&self, _: &str, _: Option<&Path>) -> Vec<PathBuf> {
         Vec::new()
     }
     fn reveal(&self, paths: &[PathBuf]) {
@@ -221,6 +222,13 @@ impl Host for Desktop {
         self.kept.lock().unwrap().push(window);
     }
     fn restart(&self) {}
+    fn is_in_menu(&self) -> Option<bool> {
+        Some(self.is_in_menu.load(Ordering::Relaxed))
+    }
+    fn put_in_menu(&self, is_wanted: bool) -> std::io::Result<()> {
+        self.is_in_menu.store(is_wanted, Ordering::Relaxed);
+        Ok(())
+    }
 }
 
 /// A GitHub with version 99.0.0.

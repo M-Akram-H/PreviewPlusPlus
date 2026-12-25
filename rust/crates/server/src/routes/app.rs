@@ -1,14 +1,22 @@
 //! The app as a whole.
 
 use super::{Shared, blocking};
-use crate::{Access, error::Result, windows::Connection};
+use crate::{
+    Access,
+    error::{AppError, Result},
+    windows::Connection,
+};
 use axum::{
     Json,
     extract::{Query, State},
     response::sse::{Event, KeepAlive, Sse},
 };
 use futures_util::{Stream, StreamExt};
-use model::{app::Capabilities, event::ServerEvent, settings::Settings};
+use model::{
+    app::{Capabilities, ErrorCode},
+    event::ServerEvent,
+    settings::Settings,
+};
 use serde::Deserialize;
 use std::convert::Infallible;
 use tokio_stream::wrappers::BroadcastStream;
@@ -20,9 +28,20 @@ pub async fn capabilities(State(app): Shared) -> Result<Json<Capabilities>> {
             native_dialogs: app.config.host.is_available(),
             terminal: app.config.host.is_available(),
             ocr: ocr::is_available(),
+            in_menu: app.config.host.is_in_menu(),
             password: matches!(app.config.access, Access::Password(_)),
             last_workspace: app.store.last_used_workspace()?,
         }))
+    })
+    .await
+}
+
+/// Puts the app into the system's menu, or takes it out.
+pub async fn put_in_menu(State(app): Shared, Json(is_wanted): Json<bool>) -> Result<()> {
+    blocking(move || {
+        app.config.host.put_in_menu(is_wanted).map_err(|error| {
+            AppError::new(ErrorCode::Internal, format!("The system's menu could not be changed: {error}"))
+        })
     })
     .await
 }

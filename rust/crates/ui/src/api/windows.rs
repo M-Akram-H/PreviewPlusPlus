@@ -60,12 +60,12 @@ pub async fn unlist_files(place: Uuid, files: Vec<String>) -> Result<Workspace> 
 }
 
 /// `start` is where the dialog begins.
-pub async fn pick_folder(start: Option<&str>) -> Result<Option<String>> {
-    post(&dialog("folder", start), &()).await
+pub async fn pick_folder(title: &str, start: Option<&str>) -> Result<Option<String>> {
+    post(&dialog("folder", title, start), &()).await
 }
 
-pub async fn pick_documents(start: Option<&str>) -> Result<Vec<String>> {
-    post(&dialog("documents", start), &()).await
+pub async fn pick_files(title: &str, start: Option<&str>) -> Result<Vec<String>> {
+    post(&dialog("files", title, start), &()).await
 }
 
 /// Finds the file behind a name that a program has printed in the terminal. A folder is shown right away.
@@ -73,9 +73,9 @@ pub async fn follow(name: &str, folder: &str) -> Result<Option<String>> {
     post("/api/terminal/follow", &serde_json::json!({ "name": name, "folder": folder })).await
 }
 
-fn dialog(kind: &str, start: Option<&str>) -> String {
-    let query = start.map(|start| format!("?folder={}", encode(start))).unwrap_or_default();
-    format!("/api/dialogs/{kind}{query}")
+fn dialog(kind: &str, title: &str, start: Option<&str>) -> String {
+    let folder = start.map(|start| format!("&folder={}", encode(start))).unwrap_or_default();
+    format!("/api/dialogs/{kind}?title={}{folder}", encode(title))
 }
 
 /// Makes a document in a folder that no open workspace needs to have. Returns its absolute path.

@@ -51,21 +51,23 @@ pub async fn fulfil(State(app): Shared, Json(wishes): Json<Vec<Wish>>) -> Result
 }
 
 #[derive(Deserialize)]
-pub struct StartIn {
+pub struct Dialog {
+    title: String,
+    /// Where it begins.
     folder: Option<PathBuf>,
 }
 
-pub async fn pick_folder(State(app): Shared, Query(start): Query<StartIn>) -> Result<Json<Option<String>>> {
+pub async fn pick_folder(State(app): Shared, Query(dialog): Query<Dialog>) -> Result<Json<Option<String>>> {
     blocking(move || {
-        let picked = app.config.host.pick_folder(start.folder.as_deref());
+        let picked = app.config.host.pick_folder(&dialog.title, dialog.folder.as_deref());
         Ok(Json(picked.map(library::path_text)))
     })
     .await
 }
 
-pub async fn pick_documents(State(app): Shared, Query(start): Query<StartIn>) -> Result<Json<Vec<String>>> {
+pub async fn pick_files(State(app): Shared, Query(dialog): Query<Dialog>) -> Result<Json<Vec<String>>> {
     blocking(move || {
-        let picked = app.config.host.pick_documents(start.folder.as_deref());
+        let picked = app.config.host.pick_files(&dialog.title, dialog.folder.as_deref());
         // Tabs and lists know files by their real paths.
         let real = |path: PathBuf| library::path_text(library::real_path(&path).unwrap_or(path));
         Ok(Json(picked.into_iter().map(real).collect()))

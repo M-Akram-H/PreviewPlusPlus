@@ -18,8 +18,9 @@ version before.
 
 ## 2. Push, and wait for the checks
 
-Every push to `main` runs all tests on Linux and Windows. It also builds both packages, installs each on a
-fresh system, and opens the Windows app there. Pictures of that are under “Artifacts”, as `windows-looks`.
+Every push to `main` runs all tests on Linux and Windows. It also builds all packages, installs each on a
+fresh system, and opens the Windows app there. The AppImage opens documents on seven different Linux systems.
+Pictures of all that are under “Artifacts”, as `windows-looks` and `appimage-looks-…`.
 
 ## 3. Publish
 
@@ -35,10 +36,13 @@ also makes the tag, such as `fedora-v0.4.0`.
 | :--- | :--- | :--- |
 | Tag | `fedora-vX.Y.Z` | the release is not seen |
 | Package for Fedora | `previewplusplus-X.Y.Z-N.fcNN.x86_64.rpm` | the app on Fedora offers only the download page |
+| AppImage for Linux | `previewplusplus-x86_64.AppImage` | the AppImage offers only the download page |
 | Installer for Windows | `previewplusplus-X.Y.Z-x86_64-setup.exe` | the app on Windows offers only the download page |
 
 - **Why the tag says “fedora”** although the release is for Windows as well: versions that people have
   installed look for nothing else.
+- **Why the AppImage has no version in its name:** it keeps its name when a new version takes its place. And the
+  link `releases/latest/download/previewplusplus-x86_64.AppImage` always leads to the newest one.
 - **The repository's name** is part of the app (`REPOSITORY` in `crates/update/src/lib.rs`). When it
   changed, versions up to 0.3.3 lost sight of new releases. If it ever has to change again, publish a
   version that knows the new name first.
@@ -57,6 +61,15 @@ For Fedora, with Docker on any system:
 ```bash
 docker build --file packaging/fedora/Dockerfile --output packages .
 ```
+
+For all other Linux systems:
+
+```bash
+docker build --file packaging/appimage/Dockerfile --output packages .
+```
+
+It is built on Ubuntu 22.04, because it runs on that and everything newer. Go to a newer one only when 22.04 gets
+no more updates (April 2027), and say in the README what it needs then.
 
 For Windows, on Windows, with [Rust](https://rustup.rs) and NSIS (`winget install NSIS.NSIS`):
 

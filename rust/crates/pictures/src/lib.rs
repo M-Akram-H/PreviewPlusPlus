@@ -21,7 +21,7 @@ pub enum PictureError {
     #[cfg_attr(
         not(windows),
         error(
-            "HEIC pictures need a decoder. On Fedora: sudo dnf install libheif-tools, and libheif-freeworld from RPM Fusion"
+            "HEIC pictures need a decoder. On Ubuntu and Debian it is the package “libheif-examples”, on Arch “libheif”, and on Fedora “libheif-tools” with “libheif-freeworld” from RPM Fusion"
         )
     )]
     #[cfg_attr(

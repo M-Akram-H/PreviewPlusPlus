@@ -93,7 +93,8 @@ impl App {
             return self.show_overlay(Overlay::NewWorkspace);
         }
         spawn_local(async move {
-            match api::pick_folder(untrack(|| self.dialog_folder()).as_deref()).await {
+            match api::pick_folder("Choose a folder with documents", untrack(|| self.dialog_folder()).as_deref()).await
+            {
                 Ok(Some(root)) => {
                     let color = self.next_color();
                     self.add_workspace(NewWorkspace { name: String::new(), root, color }).await;

@@ -1,5 +1,6 @@
 use model::{file::OtherApp, floating::FloatingSize, window::Start};
 use std::{
+    io,
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
 };
@@ -10,8 +11,8 @@ pub trait Host: Send + Sync {
     /// Whether the other methods do anything. Copying files works everywhere.
     fn is_available(&self) -> bool;
     /// Both dialogs begin in the folder `start`, if there is one.
-    fn pick_folder(&self, start: Option<&Path>) -> Option<PathBuf>;
-    fn pick_documents(&self, start: Option<&Path>) -> Vec<PathBuf>;
+    fn pick_folder(&self, title: &str, start: Option<&Path>) -> Option<PathBuf>;
+    fn pick_files(&self, title: &str, start: Option<&Path>) -> Vec<PathBuf>;
     /// Shows files in the file manager.
     fn reveal(&self, paths: &[PathBuf]);
     /// Shows what the file manager knows about files.
@@ -36,6 +37,9 @@ pub trait Host: Send + Sync {
     fn keep_window(&self, window: Uuid);
     /// Closes the app and starts it again, with the same windows.
     fn restart(&self);
+    /// Whether the app is in the system's menu. `None` if it was installed, because then it always is.
+    fn is_in_menu(&self) -> Option<bool>;
+    fn put_in_menu(&self, is_wanted: bool) -> io::Result<()>;
 }
 
 /// A server without a desktop.
@@ -49,10 +53,10 @@ impl Host for NoHost {
     fn is_available(&self) -> bool {
         false
     }
-    fn pick_folder(&self, _: Option<&Path>) -> Option<PathBuf> {
+    fn pick_folder(&self, _: &str, _: Option<&Path>) -> Option<PathBuf> {
         None
     }
-    fn pick_documents(&self, _: Option<&Path>) -> Vec<PathBuf> {
+    fn pick_files(&self, _: &str, _: Option<&Path>) -> Vec<PathBuf> {
         Vec::new()
     }
     fn reveal(&self, _: &[PathBuf]) {}
@@ -74,4 +78,10 @@ impl Host for NoHost {
     fn close_window(&self, _: Uuid) {}
     fn keep_window(&self, _: Uuid) {}
     fn restart(&self) {}
+    fn is_in_menu(&self) -> Option<bool> {
+        None
+    }
+    fn put_in_menu(&self, _: bool) -> io::Result<()> {
+        Ok(())
+    }
 }

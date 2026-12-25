@@ -17,7 +17,7 @@ impl App {
         if self.capabilities.with_untracked(|capabilities| capabilities.native_dialogs) {
             return spawn_local(async move {
                 let start = untrack(|| self.dialog_folder());
-                match api::pick_documents(start.as_deref()).await {
+                match api::pick_files("Open documents", start.as_deref()).await {
                     Ok(files) if files.is_empty() => {}
                     Ok(files) if untrack(|| self.may_belong_elsewhere(&files)) => {
                         // The new window offers the workspaces, as if the files came from another program.
