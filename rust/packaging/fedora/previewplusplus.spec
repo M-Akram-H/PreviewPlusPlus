@@ -1,5 +1,5 @@
 Name:           previewplusplus
-Version:        0.4.1
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Read and annotate PDFs, and write linked notes next to them
 # Ours first, then those of the libraries. Their texts are in THIRD-PARTY-LICENSES.txt.
@@ -66,6 +66,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/com.previewplusplus.a
 %{_prefix}/lib/sushi/plugins-1/previewplusplus.js
 
 %changelog
+* Fri Dec 25 2026 Preview++ contributors - 0.5.0-1
+- Imports files and folders into the workspace
+- Zooms to where the pointer is
+- Draws the window when the graphics card is switched off or does not work
+- Puts the pages of a PDF inside a note where they belong
+- Shows no menu of a browser on empty parts of the window
+
 * Fri Dec 25 2026 Preview++ contributors - 0.4.1-1
 - Stands still while diagrams are drawn, in the library and in notes
 - Shows no pictures of the last tab in the library of diagrams
