@@ -90,6 +90,12 @@
   cursor: default;
 }
 
+/* Pictures in a note keep their distance and have round corners. A page has to fill its place. */
+.embedded-pages .page-picture {
+  margin: 0;
+  border-radius: 0;
+}
+
 .embedded-highlight {
   fill: rgb(255 204 0 / 55%);
 }
