@@ -21,7 +21,6 @@ const WITHOUT_CARD: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreen
 pub fn builder<'a>(
     context: &'a mut WebContext,
     origin: &str,
-    address: &str,
     #[cfg_attr(not(windows), expect(unused_variables))] uses_card: bool,
 ) -> WebViewBuilder<'a> {
     let origin = format!("{origin}/");
@@ -35,7 +34,6 @@ pub fn builder<'a>(
         if uses_card { builder } else { builder.with_additional_browser_args(WITHOUT_CARD) }
     };
     builder
-        .with_url(address)
         .with_clipboard(true)
         .with_devtools(cfg!(debug_assertions))
         // The window shows the app and nothing else, whatever a document links to.
@@ -46,8 +44,16 @@ pub fn builder<'a>(
         })
 }
 
-/// Fills the window with the page.
-pub fn put(builder: WebViewBuilder<'_>, window: &Window) -> anyhow::Result<WebView> {
+/// Fills the window with the page, drawn by the graphics card or by the processor.
+pub fn put(builder: WebViewBuilder<'_>, window: &Window, address: &str, uses_card: bool) -> anyhow::Result<WebView> {
+    let page = build(builder, window)?;
+    // WebKit has to know before it begins. A page that is loading already would stay black.
+    draw_with_card(&page, uses_card);
+    page.load_url(address)?;
+    Ok(page)
+}
+
+fn build(builder: WebViewBuilder<'_>, window: &Window) -> anyhow::Result<WebView> {
     #[cfg(target_os = "linux")]
     {
         use tao::platform::unix::WindowExtUnix;
@@ -64,9 +70,8 @@ pub fn put(builder: WebViewBuilder<'_>, window: &Window) -> anyhow::Result<WebVi
     }
 }
 
-/// Lets the graphics card draw the page, or the processor.
 #[cfg(target_os = "linux")]
-pub fn draw_with_card(page: &WebView, uses_card: bool) {
+fn draw_with_card(page: &WebView, uses_card: bool) {
     use wry::WebViewExtUnix;
     choose_policy(&page.webview(), uses_card);
 }
@@ -81,7 +86,7 @@ fn choose_policy(view: &webkit2gtk::WebView, uses_card: bool) {
 
 /// The engine of Windows has been told on its command line.
 #[cfg(windows)]
-pub fn draw_with_card(_: &WebView, _: bool) {}
+fn draw_with_card(_: &WebView, _: bool) {}
 
 /// Brings the page back when its part of the engine has crashed. Otherwise an empty window would stay
 /// behind. If that happens right after the start, the graphics card is to blame more often than not.

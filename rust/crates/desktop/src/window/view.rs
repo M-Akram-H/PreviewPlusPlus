@@ -58,7 +58,7 @@ impl View {
         let titles = proxy.clone();
         let on_title = move |title| drop(titles.send_event(Request::ShowTitle(id, title)));
         let wishes = proxy.clone();
-        let page = page::builder(context, &backend.origin(), &backend.entrance(id, start), graphics.uses_card());
+        let page = page::builder(context, &backend.origin(), graphics.uses_card());
         // Its corners are round, and the window ends there.
         #[cfg(target_os = "linux")]
         let page = page.with_transparent(true);
@@ -70,8 +70,8 @@ impl View {
             }
         });
         // The title says which document is in view.
-        let page = page::put(page.with_document_title_changed_handler(on_title), &window)?;
-        page::draw_with_card(&page, graphics.uses_card());
+        let page = page.with_document_title_changed_handler(on_title);
+        let page = page::put(page, &window, &backend.entrance(id, start), graphics.uses_card())?;
         page::keep_alive(&page, graphics);
         let drags = proxy.clone();
         page::watch_drags(&page, move |paths| drop(drags.send_event(Request::Carried(id, paths))));
