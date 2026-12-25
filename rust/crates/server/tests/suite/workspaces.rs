@@ -1,4 +1,4 @@
-use crate::support::TestApp;
+use crate::support::{ELSEWHERE, SECRET, TestApp};
 use axum::http::StatusCode;
 use model::{
     app::Capabilities,
@@ -20,7 +20,7 @@ async fn a_fresh_container_shows_its_documents() {
 async fn workspaces_stay_inside_the_documents_volume() {
     let app = TestApp::start().await;
     std::fs::create_dir(app.documents.join("Math")).unwrap();
-    for root in ["/etc", "/", app.documents.join("..").to_str().unwrap()] {
+    for root in [ELSEWHERE, "/", app.documents.join("..").to_str().unwrap()] {
         assert_eq!(app.post("/api/workspaces", &json!({ "root": root })).await.status, StatusCode::FORBIDDEN, "{root}");
         assert_eq!(app.get(&format!("/api/folders?path={root}")).await.status, StatusCode::FORBIDDEN, "{root}");
     }
@@ -48,8 +48,8 @@ async fn only_documents_can_be_opened() {
     app.write("a.exe", "");
     let open = async |file: &str| app.post("/api/solo", &json!({ "files": [file] })).await.status;
     assert_eq!(open(&app.absolute("a.exe")).await, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(open("/etc/passwd").await, StatusCode::FORBIDDEN);
-    assert_eq!(app.post("/api/solo", &json!({ "root": "/etc" })).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(open(&format!("{ELSEWHERE}/{SECRET}")).await, StatusCode::FORBIDDEN);
+    assert_eq!(app.post("/api/solo", &json!({ "root": ELSEWHERE })).await.status, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
@@ -92,7 +92,7 @@ async fn a_workspace_can_get_another_folder_and_place() {
     assert!(app.get(&format!("{address}/tree")).await.text().contains("ice.md"), "the new folder is shown");
     assert_eq!(app.get("/api/workspaces").await.json::<Vec<Workspace>>()[0].id, math.id);
 
-    assert_eq!(app.patch(&address, &json!({ "root": "/etc" })).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.patch(&address, &json!({ "root": ELSEWHERE })).await.status, StatusCode::FORBIDDEN);
     let taken = app.patch(&address, &json!({ "root": app.documents })).await;
     assert_ne!(taken.status, StatusCode::OK, "one folder belongs to one workspace");
 }

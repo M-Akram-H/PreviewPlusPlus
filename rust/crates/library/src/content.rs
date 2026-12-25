@@ -1,6 +1,6 @@
 //! Reading and saving files.
 
-use crate::{Folder, LibraryError, Result, encoding::Encoding, names::free_path, version_of};
+use crate::{Folder, LibraryError, Result, encoding::Encoding, move_file, names::free_path, version_of};
 use model::{
     document::{DocumentKind, FileVersion},
     file::TextFile,
@@ -87,7 +87,7 @@ fn write_whole(target: &Path, bytes: &[u8]) -> Result<()> {
             file.set_permissions(existing.permissions())?;
         }
         file.sync_all()?;
-        fs::rename(&temporary, target)
+        move_file(&temporary, target)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&temporary);

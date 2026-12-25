@@ -8,6 +8,7 @@ mod encoding;
 mod error;
 mod everywhere;
 mod folder;
+mod moving;
 mod names;
 mod operations;
 mod paths;
@@ -20,6 +21,7 @@ pub use content::{overwrite_text, read_bytes, read_text, read_words, replace, re
 pub use error::{LibraryError, Result};
 pub use everywhere::{places_in, search_places};
 pub use folder::Folder;
+pub use moving::move_file;
 pub use names::check_name;
 pub use operations::{create_file, create_folder, duplicate, move_to, paste, rename, with_extension};
 pub use paths::{path_text, real_path};

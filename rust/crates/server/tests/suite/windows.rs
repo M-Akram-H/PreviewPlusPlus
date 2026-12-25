@@ -1,4 +1,4 @@
-use crate::support::TestApp;
+use crate::support::{ELSEWHERE, SECRET, TestApp};
 use axum::http::StatusCode;
 use model::{
     app::Capabilities,
@@ -176,7 +176,7 @@ async fn recent_files_are_remembered_until_they_are_gone() {
     assert!(known().await.eq(["a.md"]));
     app.delete(&format!("/api/recents?path={}", app.absolute("a.md")), &()).await;
     assert_eq!(known().await.count(), 0);
-    let secret = json!({ "path": "/etc/passwd", "kind": "text", "title": "x" });
+    let secret = json!({ "path": format!("{ELSEWHERE}/{SECRET}"), "kind": "text", "title": "x" });
     assert_eq!(app.put("/api/recents", &secret).await.status, StatusCode::FORBIDDEN);
 }
 
@@ -206,7 +206,7 @@ async fn documents_can_be_made_in_any_folder_the_server_may_use() {
     let note = |parent: String| FileOperation::CreateNote { parent, name: "Idea".into() };
     let made = app.post("/api/documents", &note(app.absolute("a"))).await;
     assert_eq!(made.json::<String>(), app.absolute("a/Idea.md"));
-    assert_eq!(app.post("/api/documents", &note("/etc".into())).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.post("/api/documents", &note(ELSEWHERE.into())).await.status, StatusCode::FORBIDDEN);
     let wrong = FileOperation::Trash { path: app.absolute("a/b.md") };
     assert!(app.post("/api/documents", &wrong).await.status.is_client_error());
 }

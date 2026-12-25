@@ -15,7 +15,7 @@ jobs:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build --file packaging/fedora/Dockerfile --output packages .
       - name: Install it on a fresh Fedora
@@ -25,9 +25,9 @@ jobs:
             ppp --version
             previewplusplus --version
             echo "Hello from a note" > /tmp/note.md
-            ppp search hello /tmp/note.md | grep --quiet "\"line\":1"
+            ppp search hello /tmp/note.md | grep --quiet "\"line\": 1"
           '
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fedora
           path: rust/packages/previewplusplus-*.rpm
@@ -41,7 +41,7 @@ jobs:
         working-directory: rust
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Get Rust and NSIS
         run: |
           rustup toolchain install stable --profile minimal
@@ -51,12 +51,12 @@ jobs:
         run: packaging\windows\build.ps1
       - name: Install, use, update and remove it
         run: packaging\windows\try.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-looks
           path: rust/packages/*.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: rust/packages/previewplusplus-*-setup.exe

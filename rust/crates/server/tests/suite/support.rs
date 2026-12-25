@@ -28,6 +28,11 @@ use tower::ServiceExt;
 use update::{Install, Source, UpdateError, Updater};
 use uuid::Uuid;
 
+/// A folder that exists everywhere, and is nobody's business.
+pub const ELSEWHERE: &str = if cfg!(windows) { "C:/Windows" } else { "/etc" };
+/// Something in there.
+pub const SECRET: &str = if cfg!(windows) { "win.ini" } else { "passwd" };
+
 /// A server with an empty documents folder, like a fresh container.
 pub struct TestApp {
     pub router: Router,
@@ -71,6 +76,8 @@ impl TestApp {
         let temp = tempfile::tempdir().unwrap();
         let documents = temp.path().join("documents");
         std::fs::create_dir(&documents).unwrap();
+        // Windows may have given the folder for temporary files a second, shorter name.
+        let documents = library::real_path(documents).unwrap();
         let desktop = Arc::new(Desktop::default());
         let config = Config {
             data: temp.path().join("data"),
@@ -82,7 +89,7 @@ impl TestApp {
         };
         let router = server::router(Arc::new(App::new(config).unwrap()));
         let workspace = Workspace::folder("", "", Default::default());
-        Self { router, documents: library::real_path(&documents).unwrap(), workspace, desktop, _temp: temp }
+        Self { router, documents, workspace, desktop, _temp: temp }
     }
 
     /// An address inside the workspace.

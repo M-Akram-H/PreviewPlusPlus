@@ -1,7 +1,7 @@
 //! Creating, renaming, moving and copying.
 
 use crate::{
-    Folder, LibraryError, Result, check_name,
+    Folder, LibraryError, Result, check_name, move_file,
     names::{free_copy, free_path},
     real_path, write_new,
 };
@@ -42,7 +42,7 @@ pub fn rename(folder: &Folder, path: &str, name: &str) -> Result<String> {
     if target.exists() && !same_file {
         return Err(LibraryError::AlreadyExists);
     }
-    fs::rename(&source, &target)?;
+    move_file(&source, &target)?;
     relative(folder, &target)
 }
 
@@ -77,7 +77,7 @@ pub fn move_to(folder: &Folder, path: &str, destination: &str) -> Result<String>
     if target.exists() {
         return Err(LibraryError::AlreadyExists);
     }
-    fs::rename(&source, &target)?;
+    move_file(&source, &target)?;
     relative(folder, &target)
 }
 

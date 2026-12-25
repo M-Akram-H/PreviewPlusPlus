@@ -4,7 +4,7 @@ use crate::{File, Result, Source, UpdateError, folder};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
-    io::{self, BufRead, Read, Write},
+    io::{self, BufRead, Read, Seek, SeekFrom, Write},
     ops::ControlFlow,
     path::{Path, PathBuf},
 };
@@ -44,11 +44,13 @@ impl Download {
             return Ok(());
         }
         let mut incoming = source.open(&self.file.url, self.done)?;
-        let mut stored = fs::File::options().create(true).append(true).open(self.part())?;
         if incoming.from != self.done {
-            stored.set_len(0)?;
             self.done = 0;
         }
+        // Not for appending: Windows does not let go of anything in a file that was opened that way.
+        let mut stored = fs::File::options().create(true).write(true).truncate(false).open(self.part())?;
+        stored.set_len(self.done)?;
+        stored.seek(SeekFrom::Start(self.done))?;
         let mut buffer = vec![0; 64 * 1024];
         loop {
             if advance(self.done).is_break() {
@@ -74,7 +76,7 @@ impl Download {
     pub fn finish(self) -> Result<Package> {
         let part = self.part();
         let package = Package(self);
-        fs::rename(part, package.path())?;
+        library::move_file(&part, &package.path())?;
         package.check()?;
         Ok(package)
     }

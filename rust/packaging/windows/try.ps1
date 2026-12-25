@@ -42,6 +42,14 @@ function Photo($name) {
         $picture = New-Object Drawing.Bitmap $screen.Width, $screen.Height
         [Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [Drawing.Point]::Empty, $screen.Size)
         $picture.Save("$PWD\packages\$name.png")
+        # TEMPORARY: a small copy in the log, for a look without downloading.
+        $small = New-Object Drawing.Bitmap $picture, 800, ([int](800 * $screen.Height / $screen.Width))
+        $bytes = New-Object IO.MemoryStream
+        $small.Save($bytes, [Drawing.Imaging.ImageFormat]::Jpeg)
+        $text = [Convert]::ToBase64String($bytes.ToArray())
+        for ($at = 0; $at -lt $text.Length; $at += 4000) {
+            [Console]::WriteLine("picture $name " + $text.Substring($at, [Math]::Min(4000, $text.Length - $at)))
+        }
     } catch { Write-Output "There is no picture of the screen: $_" }
 }
 
@@ -87,6 +95,7 @@ Start-Sleep 2
 # It copies itself first, so waiting for this process alone is not enough.
 Start-Process "$folder\uninstall.exe" -ArgumentList "/S" -Wait
 Until "nothing is left" { -not (Test-Path "$folder\previewplusplus.exe") -and -not (Test-Path "$folder\uninstall.exe") }
+if ((UserPath) -ne $before) { Write-Output "before: $before", "now:    $(UserPath)" }
 Check "the path is as before" ((UserPath) -eq $before)
 Check "the notes are still there" (Test-Path "$work\notes\Lecture.md")
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

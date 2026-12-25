@@ -1,6 +1,6 @@
 //! Deleting without regret.
 
-use crate::{Folder, LibraryError, Result, names::free_path, operations::movable};
+use crate::{Folder, LibraryError, Result, move_file, names::free_path, operations::movable};
 use std::{
     fs,
     path::PathBuf,
@@ -38,7 +38,7 @@ impl TrashCan {
                 let name = original.file_name().and_then(|name| name.to_str()).ok_or(LibraryError::NotFound)?;
                 let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
                 let kept = free_path(trash, &format!("{seconds} {name}"));
-                fs::rename(&original, &kept)?;
+                move_file(&original, &kept)?;
                 Some(kept)
             }
         };
@@ -56,7 +56,7 @@ impl Discarded {
             fs::create_dir_all(parent)?;
         }
         match &self.kept {
-            Some(kept) => Ok(fs::rename(kept, &self.original)?),
+            Some(kept) => Ok(move_file(kept, &self.original)?),
             None => {
                 let items = trash::os_limited::list()?.into_iter().filter(|item| item.original_path() == self.original);
                 let newest = items.max_by_key(|item| item.time_deleted).ok_or(LibraryError::NotFound)?;

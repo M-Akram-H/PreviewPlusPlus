@@ -7,8 +7,12 @@ fn with(list: &str, folder: &str) -> String {
     if list.split(';').any(|known| is_same(known, folder)) {
         return list.to_owned();
     }
-    let list = list.trim_end_matches(';');
-    if list.is_empty() { folder.to_owned() } else { format!("{list};{folder}") }
+    match list.chars().last() {
+        None => folder.to_owned(),
+        // Windows' own list ends like this, and does so again once the folder is gone.
+        Some(';') => format!("{list}{folder};"),
+        Some(_) => format!("{list};{folder}"),
+    }
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -53,13 +57,13 @@ mod tests {
 
     #[test]
     fn the_folder_comes_and_goes_and_others_stay() {
-        for list in ["", r"C:\Tools", r"%USERPROFILE%\bin;C:\Tools"] {
+        for list in ["", r"C:\Tools", r"C:\Tools;", r"%USERPROFILE%\bin;C:\Tools"] {
             let new = with(list, FOLDER);
-            assert!(new.ends_with(FOLDER), "{new}");
+            assert!(new.split(';').any(|folder| folder == FOLDER), "{new}");
             assert_eq!(with(&new, FOLDER), new, "only once");
             assert_eq!(without(&new, FOLDER), list);
         }
-        assert_eq!(with(r"C:\Tools;", FOLDER), format!(r"C:\Tools;{FOLDER}"));
+        assert_eq!(with(r"C:\Tools;", FOLDER), format!(r"C:\Tools;{FOLDER};"));
     }
 
     #[test]

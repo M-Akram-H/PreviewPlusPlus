@@ -20,13 +20,15 @@ defaults:
 
 env:
   CARGO_TERM_COLOR: always
+  # Fixed, because each new version of Rust has new hints. Raise it whenever there is time for them.
+  RUST: "1.100.1"
 
 jobs:
   linux:
     name: Linux
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Get what the window, the terminal and scans need
         run: |
           sudo apt-get update
@@ -34,8 +36,8 @@ jobs:
             libgtk-3-dev libwebkit2gtk-4.1-dev tesseract-ocr tesseract-ocr-eng zsh
       - name: Get Rust
         run: |
-          rustup toolchain install stable --profile minimal --component clippy,rustfmt
-          rustup default stable
+          rustup toolchain install "$RUST" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST"
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
@@ -54,11 +56,11 @@ jobs:
     name: Windows
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Get Rust
         run: |
-          rustup toolchain install stable --profile minimal --component clippy
-          rustup default stable
+          rustup toolchain install "$RUST" --profile minimal --component clippy
+          rustup default "$RUST"
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
