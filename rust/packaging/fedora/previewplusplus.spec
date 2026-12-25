@@ -1,5 +1,5 @@
 Name:           previewplusplus
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Read and annotate PDFs, and write linked notes next to them
 # Ours first, then those of the libraries. Their texts are in THIRD-PARTY-LICENSES.txt.
@@ -66,6 +66,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/com.previewplusplus.a
 %{_prefix}/lib/sushi/plugins-1/previewplusplus.js
 
 %changelog
+* Fri Dec 25 2026 Preview++ contributors - 0.4.1-1
+- Stands still while diagrams are drawn, in the library and in notes
+- Shows no pictures of the last tab in the library of diagrams
+
 * Fri Dec 25 2026 Preview++ contributors - 0.4.0-1
 - Edits code in any language, with colours, line numbers and the usual keys
 - Library of diagrams, with checks and corrections for Mermaid
