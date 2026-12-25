@@ -24,7 +24,7 @@ mod workspaces;
 pub use tabs::TabMenu;
 
 use crate::{
-    browser::use_size,
+    browser::{hide_useless_menus, use_size},
     hover::HoverCards,
     overlays::{Overlays, TabSwitcher},
     state::{App, Screen, use_app},
@@ -48,6 +48,8 @@ use welcome::{CountdownCard, Welcome};
 pub fn Root() -> impl IntoView {
     let app = App::start();
     provide_context(app);
+    // Whoever uses the app in a browser expects the menu of that.
+    hide_useless_menus(move || untrack(|| app.is_desktop()));
     let color = move || app.current_workspace().map_or(WorkspaceColor::Amber, |place| place.color).css();
     Effect::new(move || {
         if let Some(root) = document().document_element() {
