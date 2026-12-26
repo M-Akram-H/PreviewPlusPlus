@@ -9,28 +9,74 @@
 
 /* A click on a number belongs to the line, not to the empty space beside it. */
 .note.code:not(.wrapped) .editor {
-  width: max-content;
   min-width: 100%;
   padding-inline: 0;
   overflow-wrap: normal;
   white-space: pre;
 }
 
+.note.code:not(.wrapped) :is(.editor-mouse, .editor) {
+  width: max-content;
+}
+
+.note.code:not(.wrapped) .editor-mouse {
+  min-width: 100%;
+}
+
+/* Whole pixels, so that the lines and the column with their numbers agree after some thousand of them. */
+.note.code:not(.wrapped) :is(.line, .gutter) {
+  line-height: round(calc(var(--text-size) * 1.5), 1px);
+}
+
+/* Eight letters are free for the number, so that tabs end where they should. */
 .note.code:not(.wrapped) .line {
-  padding-inline-end: 3em;
+  padding-inline: 8ch 3em;
 }
 
 .note.code:not(.wrapped) .line::before {
+  content: none;
+}
+
+.gutter {
   position: sticky;
   z-index: 1;
   left: 0;
-  display: inline-block;
-  box-sizing: border-box;
-  /* Together this is as wide as eight letters of the text, so that tabs end where they should. */
+  /* As wide as the text, it would have nowhere to go. */
+  width: 0;
+  height: 0;
+  color: color-mix(in srgb, var(--ink-full) 30%, transparent);
+  font-family: var(--mono);
+  font-size: calc(var(--text-size) * 0.8);
+  text-align: end;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.note.code.wrapped .gutter {
+  display: none;
+}
+
+/* It begins where the first line does. */
+.gutter .numbers {
+  position: absolute;
+  top: calc(var(--pills-height) + 1.6 * var(--text-size));
   width: 8.8ch;
-  margin-inline-end: 1.2ch;
   background: var(--sheet);
-  vertical-align: top;
+}
+
+.gutter .numbers div,
+.gutter .numbers::after {
+  padding-inline-end: 1.4em;
+}
+
+.gutter .numbers[data-current]::after {
+  position: absolute;
+  top: calc(var(--row) * 1lh);
+  right: 0;
+  left: 0;
+  background: color-mix(in srgb, var(--ink-full) 4%, var(--sheet));
+  color: var(--quiet);
+  content: attr(data-current);
 }
 
 /* What the note above does with long lines. */
@@ -40,10 +86,6 @@
 
 .note.code .line.current {
   background: color-mix(in srgb, var(--ink-full) 4%, transparent);
-}
-
-.note.code:not(.wrapped) .line.current::before {
-  background: color-mix(in srgb, var(--ink-full) 4%, var(--sheet));
 }
 
 .note.code .line.current::before {

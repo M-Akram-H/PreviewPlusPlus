@@ -36,6 +36,8 @@ export function replaceRows(editor, start, count, rows, before, after) {
   draft.innerHTML = rows.join("");
   for (let left = count; left > 0; left--) editor.children[start]?.remove();
   editor.insertBefore(draft.content, editor.children[start] ?? null);
+  // Nothing above the line with the cursor has changed, so it cannot have moved. Asking would cost time with every key.
+  if (isSeen && before <= start && after === before) return;
   const now = isSeen ? editor.children[after] : kept;
   if (now && page.scrollTop > 0) page.scrollTop += topOf(now) - top;
 }
@@ -46,6 +48,27 @@ export function setNumbers(editor, numbers) {
     const row = editor.children[index];
     if (row && row.dataset.number !== String(number)) row.dataset.number = number;
   });
+}
+
+// A column of numbers is written in parts, because a new line only changes the last one.
+const PART = 100;
+
+/** Writes the numbers of all lines into a column beside them. */
+export function setColumn(column, numbers) {
+  const count = Math.ceil(numbers.length / PART);
+  for (let index = 0; index < count; index++) {
+    const part = column.children[index] ?? column.appendChild(document.createElement("div"));
+    const text = numbers.subarray(index * PART, (index + 1) * PART).join("\n");
+    if (part.textContent !== text) part.textContent = text;
+  }
+  while (column.children.length > count) column.lastElementChild.remove();
+}
+
+/** Marks the number of the line with the cursor, or none if `row` is negative. */
+export function setCurrent(column, row, number) {
+  column.style.setProperty("--row", row);
+  if (row < 0) delete column.dataset.current;
+  else column.dataset.current = number;
 }
 
 /** The letters of a row in front of a place in the page. */

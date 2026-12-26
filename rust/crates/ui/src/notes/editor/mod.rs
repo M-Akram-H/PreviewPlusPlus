@@ -7,6 +7,7 @@
 //! * `keyboard` and `pointer` take what the user does, `clipboard` what comes from elsewhere.
 //! * `code` is what keys do in programs.
 //! * `history` is behind undo and redo.
+//! * `gutter` counts the lines.
 //! * `blocks` fetches boxes and pictures, which only the server can draw.
 //!
 //! Swift: MarkdownEditorCoordinator.swift, MarkdownNSTextView.swift
@@ -14,6 +15,7 @@
 mod blocks;
 mod clipboard;
 mod code;
+mod gutter;
 mod history;
 mod keyboard;
 mod page;
@@ -38,6 +40,7 @@ use super::{
 };
 use crate::{browser, find::Find};
 use blocks::Blocks;
+use gutter::Gutter;
 use history::{History, Rewrite};
 use leptos::{html, prelude::*};
 use live::Note;
@@ -65,6 +68,7 @@ pub struct Editor {
     /// What the browser says about the selection after it was put on the page.
     written: StoredValue<Option<Selected>>,
     shown: StoredValue<Shown>,
+    gutter: Gutter,
     history: RwSignal<History>,
     pub code: Code,
     blocks: Blocks,
@@ -116,6 +120,7 @@ impl Editor {
             selected: StoredValue::default(),
             written: StoredValue::new(None),
             shown: StoredValue::default(),
+            gutter: Gutter::new(),
             history: RwSignal::default(),
             code: Code::new(document),
             blocks: Blocks::new(document),

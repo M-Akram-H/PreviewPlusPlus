@@ -17,7 +17,6 @@ use crate::{
     find::FindBar,
     state::{Jump, OpenDocument, use_app},
 };
-use highlight::languages::Kind;
 use leptos::prelude::*;
 use model::{
     document::DocumentKind,
@@ -66,7 +65,7 @@ pub fn NoteView(pane: Uuid) -> impl IntoView {
             class=move || format!("note {}", font.get())
             class:full-width=is_full
             class:code=is_code
-            class:wrapped=move || is_code && editor.code.language.get().kind == Kind::Plain
+            class:wrapped=move || is_code && !editor.has_long_lines()
             style=("--text-size", move || app.settings.with(|settings| format!("{}px", settings.notes.size)))
             style=("--readable-width", move || app.settings.with(|settings| format!("{}px", settings.notes.readable_width)))
         >

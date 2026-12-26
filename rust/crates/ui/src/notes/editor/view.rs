@@ -58,6 +58,9 @@ pub fn EditorView(editor: Editor) -> impl IntoView {
             on:dragover=|event| event.prevent_default()
             on:drop=move |event| editor.dropped(&event)
         >
+            {(document.kind == DocumentKind::Code).then(|| view! {
+                <div class="gutter" aria-hidden="true"><div class="numbers" node_ref=editor.gutter.column></div></div>
+            })}
             <div
                 class="editor"
                 class:styled=is_note
@@ -94,7 +97,7 @@ pub fn EditorView(editor: Editor) -> impl IntoView {
 }
 
 impl Editor {
-    /// Draws again whenever something else than typing changes how the text looks.
+    /// Draws again whenever something else than typing changes how the text looks. What moves the cursor draws by itself.
     fn keep_drawn(self) {
         let document = self.document;
         Effect::new(move |before: Option<u32>| {
@@ -110,13 +113,15 @@ impl Editor {
             self.matches.track();
             self.find.current.track();
             self.blocks.known.track();
-            document.cursor.track();
             document.app.is_dark.track();
             document.rich.runs.track();
             if self.is_rich() {
                 document.app.fonts.track_all();
             }
             document.app.settings.track();
+            if document.kind == DocumentKind::Code {
+                self.code.language.track();
+            }
             self.draw();
             times_loaded
         });

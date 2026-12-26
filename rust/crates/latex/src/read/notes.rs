@@ -24,7 +24,7 @@ pub fn formulas_around(note: &str, cursor: usize) -> Vec<Formula> {
 
 /// The formula around `position`, which can also be right behind the first or before the last sign.
 pub fn formula_at(note: &str, position: usize) -> Option<Formula> {
-    let mut found = formulas_around(note, position).into_iter();
+    let mut found = Finder::run_at(note, position).formulas.into_iter();
     found.find(|formula| formula.content.start <= position && position <= formula.content.end)
 }
 
@@ -64,6 +64,16 @@ mod tests {
         assert_eq!(contents("```math\nx^2\n```"), ["x^2\n"]);
         assert_eq!(contents("---\ntitle: $x$\n---\n- $a$\n- $b$\n"), ["a", "b"]);
         assert!(messages("It costs $5 or 6$, not 7$.").is_empty());
+    }
+
+    #[test]
+    fn looking_at_one_place_finds_what_looking_at_all_finds() {
+        let note = "---\ntitle: $x$\n---\na $x$ and $$y$$\n\n$$\na\n\n- $b$ `$c$`\n- $d + $\n\n    $e$\n\n```math\nx^2\n```\n# $f$\n$g";
+        for position in 0..=note.len() {
+            let mut all = formulas_around(note, position).into_iter();
+            let expected = all.find(|formula| formula.content.start <= position && position <= formula.content.end);
+            assert_eq!(formula_at(note, position), expected, "at {position}");
+        }
     }
 
     #[test]

@@ -39,13 +39,13 @@ async function loadMathJax() {
   if (!document.getElementById("MJX-SVG-styles")) document.head.append(window.MathJax.svgStylesheet());
 }
 
-/** The picture of a formula, or nothing if that is impossible. */
+const keyOf = (source, display) => `${display}${source}`;
+
+/** The picture of a formula, or nothing if that is impossible. It belongs to the cache, so the page gets a copy. */
 async function pictureOf(source, display) {
-  const key = `${display}${source}`;
+  const key = keyOf(source, display);
   try {
-    const formula = formulas.get(key)
-      ?? keep(formulas, key, await window.MathJax.tex2svgPromise(source, { display }));
-    return formula.cloneNode(true);
+    return formulas.get(key) ?? keep(formulas, key, await window.MathJax.tex2svgPromise(source, { display }));
   } catch (error) {
     console.error(error);
   }
@@ -59,13 +59,13 @@ let labelled = Promise.resolve();
 
 const isLabelled = (source) => GIVES_LABEL.test(source) || MENTIONS_LABEL.test(source);
 
-/** `places` are elements with the source of their formula and whether it has lines of its own. */
-function drawLabelled(places) {
-  const isGiver = ([, source]) => GIVES_LABEL.test(source);
-  const ordered = [...places.filter(isGiver), ...places.filter((place) => !isGiver(place))];
+/** Draws all formulas of a note that have to do with labels. */
+function drawLabelled(all) {
+  const isGiver = ({ source }) => GIVES_LABEL.test(source);
+  const ordered = [...all.filter(isGiver), ...all.filter((formula) => !isGiver(formula))];
   const draw = async () => {
     window.MathJax.texReset();
-    for (const [place, source, display] of ordered) {
+    for (const { place, source, display } of ordered) {
       place.replaceChildren(await window.MathJax.tex2svgPromise(source, { display }));
     }
   };
@@ -74,24 +74,132 @@ function drawLabelled(places) {
   return labelled;
 }
 
-async function typesetMath(root) {
-  // Those with a picture are done.
-  const all = [...root.querySelectorAll(".math-inline, .math-display")]
-    .filter((place) => !place.firstElementChild)
-    .map((place) => [place, place.textContent, place.classList.contains("math-display")]);
-  if (all.length === 0) return;
-  await loadMathJax();
-  const withLabels = all.filter(([, source]) => isLabelled(source));
-  if (withLabels.length > 0) await drawLabelled(withLabels);
-  for (const [place, source, display] of all.filter((place) => !withLabels.includes(place))) {
-    const picture = await pictureOf(source, display);
-    if (picture) place.replaceChildren(picture);
-  }
+// The picture of a formula has some fifty parts. A note with hundreds of them makes every key and every change of the
+// tab slow. So out of view, a formula is light: it keeps its size, but gives up its parts until it comes near again.
+const heavy = new WeakMap();
+const watchers = new WeakMap();
+// Where notes are scrolled. Everywhere else, such as on paper, all formulas are complete.
+const SCROLLERS = ".writing, .reading";
+// So many at once, as while typing, are drawn completely without looking where they are.
+const FEW = 20;
+// So many are drawn before a note is shown for the first time.
+const FIRST = 60;
+// So many that are out of view are put on the page together, because each time all lines after them move.
+const TOGETHER = 100;
+// So long after scrolling, what would make it jerk is done.
+const REST = 400;
+
+const scrollerOf = (element) => element.closest?.(SCROLLERS);
+const isLight = (place) => place.firstElementChild?.dataset.light !== undefined;
+
+/** Fills the drawing of a light formula. Nothing on the page moves for that, so it is quick enough while scrolling. */
+function fill(place) {
+  const drawing = isLight(place) && place.querySelector("svg");
+  if (drawing && !drawing.firstChild) drawing.append(...heavy.get(place).querySelector("svg").cloneNode(true).childNodes);
 }
 
-// What a place shows, because lists use their rows again for something else.
+/** Brings back the rest too, which is what screen readers read. */
+function complete(place) {
+  if (isLight(place)) place.replaceChildren(heavy.get(place).cloneNode(true));
+}
+
+function lighten(place) {
+  const picture = heavy.get(place);
+  const drawing = picture?.querySelector("svg");
+  if (!drawing) return;
+  const light = picture.cloneNode(false);
+  light.dataset.light = "";
+  light.append(drawing.cloneNode(false));
+  place.replaceChildren(light);
+}
+
+/** Fills the formulas that come within a screen of the view. After scrolling, those that have left it become light. */
+function watch(places, scroller) {
+  if (!watchers.has(scroller)) {
+    const moved = new Map();
+    let resting;
+    const rest = () => {
+      clearTimeout(resting);
+      if (moved.size > 0) resting = setTimeout(settle, REST);
+    };
+    const settle = () => {
+      for (const [place, isNear] of moved) if (isLight(place) === isNear) (isNear ? complete : lighten)(place);
+      moved.clear();
+    };
+    const look = (entries, watcher) => {
+      // Nothing of a hidden tab is in view. It stays as it is, and is complete when it shows again.
+      if (scroller.clientHeight === 0) return;
+      for (const { target, isIntersecting } of entries) {
+        moved.delete(target);
+        if (!target.isConnected) {
+          watcher.unobserve(target);
+          continue;
+        }
+        if (isIntersecting) fill(target);
+        if (isLight(target) === isIntersecting) moved.set(target, isIntersecting);
+      }
+      rest();
+    };
+    let top = scroller.scrollTop;
+    const scrolled = () => {
+      const way = Math.abs(scroller.scrollTop - top);
+      top = scroller.scrollTop;
+      // The watcher speaks up only after the next picture. After a jump, that would be one with holes.
+      if (way > scroller.clientHeight) {
+        const light = [...scroller.querySelectorAll("[data-light]")].map((picture) => picture.parentElement);
+        near(light, scroller).forEach(fill);
+      }
+      rest();
+    };
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    watchers.set(scroller, new IntersectionObserver(look, { root: scroller, rootMargin: "100% 0px" }));
+  }
+  for (const place of places) watchers.get(scroller).observe(place);
+}
+
+// Paper and the clipboard take what is on the page, also from out of view.
+for (const event of ["beforeprint", "copy"]) {
+  addEventListener(event, () => {
+    for (const light of document.querySelectorAll(".reading [data-light]")) complete(light.parentElement);
+  }, true);
+}
+
+/** Those of the places that are within a screen of the view. */
+function near(places, scroller) {
+  const view = scroller.getBoundingClientRect();
+  return places.filter((place) => {
+    const bounds = place.getBoundingClientRect();
+    return bounds.bottom > view.top - view.height && bounds.top < view.bottom + view.height;
+  });
+}
+
+/** Shows formulas completely. `drawn` are places and their pictures, which belong to the cache. */
+function put(drawn, scroller) {
+  for (const [place, picture] of drawn) {
+    heavy.set(place, picture);
+    place.replaceChildren(picture.cloneNode(true));
+  }
+  if (scroller) watch(drawn.map(([place]) => place), scroller);
+}
+
+/** Shows many formulas, of which most are out of view. What the reader looks at stays where it is. */
+function putMany(drawn, scroller, isShown) {
+  const places = drawn.map(([place]) => place);
+  for (const [place, picture] of drawn) heavy.set(place, picture);
+  if (!isShown) return places.forEach(lighten);
+  const view = scroller.getBoundingClientRect();
+  const middle = [view.left + view.width / 2, view.top + view.height / 2];
+  const kept = scroller.scrollTop > 0 ? document.elementFromPoint(...middle) : null;
+  const before = kept?.getBoundingClientRect().top;
+  places.forEach(lighten);
+  if (kept?.isConnected) scroller.scrollTop += kept.getBoundingClientRect().top - before;
+  near(places, scroller).forEach(complete);
+  watch(places, scroller);
+}
+
+// What a place shows or is about to show, because lists use their rows again for something else.
 const shown = new WeakMap();
-// For so many milliseconds the page may stand still to draw pictures.
+// For so many milliseconds the page may stand still to draw formulas.
 const MAX_BUSY = 12;
 
 /** Lets the page show what it has so far and take what was typed. */
@@ -101,43 +209,80 @@ const breathe = () => new Promise((resolve) => {
   setTimeout(resolve, 30);
 });
 
-/** Draws the LaTeX in the `data-latex` of all elements below `root`, a few at a time. */
-export async function drawPictures(root) {
-  const waiting = [];
-  const withLabels = [];
-  let hasNewLabels = false;
-  for (const place of root.querySelectorAll("[data-latex]")) {
-    const source = place.dataset.latex;
-    const display = place.dataset.inline === undefined;
-    const key = `${display}${source}`;
-    if (isLabelled(source)) withLabels.push([place, source, display]);
-    if (shown.get(place) === key) continue;
-    shown.set(place, key);
-    const known = formulas.get(key);
-    place.replaceChildren(...(known ? [known.cloneNode(true)] : []));
-    if (isLabelled(source)) hasNewLabels = true;
-    else if (!known) waiting.push([place, source, display, key]);
+/** All formulas below `root`. Their source is in `data-latex`, or it is their text until there is a picture. */
+function formulasIn(root) {
+  const found = [];
+  for (const place of root.querySelectorAll(".math-inline, .math-display, [data-latex]")) {
+    let { latex: source, inline } = place.dataset;
+    let display = inline === undefined;
+    if (source === undefined) {
+      if (place.firstElementChild && !shown.has(place)) continue;
+      ({ source, display } = shown.get(place)
+        ?? { source: place.textContent, display: place.classList.contains("math-display") });
+    }
+    found.push({ place, source, display, key: keyOf(source, display) });
   }
-  if (waiting.length === 0 && !hasNewLabels) return;
-  await breathe();
-  await loadMathJax();
-  if (hasNewLabels) await drawLabelled(withLabels.filter(([place]) => place.isConnected));
+  return found;
+}
+
+/** Draws one formula after the other. A page that is shown goes on in between. */
+async function drawEach(left, isShown, together, show) {
+  const ready = [];
   let start = performance.now();
-  for (const [place, source, display, key] of waiting) {
-    if (performance.now() - start > MAX_BUSY) {
+  for (const formula of left) {
+    if (isShown && performance.now() - start > MAX_BUSY) {
+      if (ready.length >= together) show(ready.splice(0));
       await breathe();
       start = performance.now();
     }
     // It may be gone or have become something else in the meantime.
-    const isWanted = () => place.isConnected && shown.get(place) === key;
-    const picture = isWanted() && await pictureOf(source, display);
-    if (picture && isWanted()) place.replaceChildren(picture);
+    const isWanted = () => (!isShown || formula.place.isConnected) && shown.get(formula.place) === formula;
+    const picture = isWanted() && await pictureOf(formula.source, formula.display);
+    if (picture && isWanted()) ready.push([formula.place, picture]);
   }
+  show(ready);
+}
+
+/**
+ * Draws the formulas below `root`. What was drawn before is there at once. A `scroller` shows only a part of them: these
+ * come first, and the others do not hold up the page. If `root` is not on the page yet, only the first new ones are drawn.
+ */
+export async function drawFormulas(root, scroller = scrollerOf(root)) {
+  const isShown = root.isConnected;
+  const all = formulasIn(root);
+  const changed = all.filter(({ place, key }) => shown.get(place)?.key !== key);
+  const known = [];
+  let left = [];
+  for (const formula of changed.filter(({ source }) => !isLabelled(source))) {
+    const picture = formulas.get(formula.key);
+    if (picture) known.push([formula.place, picture]);
+    else left.push(formula);
+  }
+  if (scroller && !isShown) left = left.slice(0, FIRST);
+  for (const { place } of changed) {
+    heavy.delete(place);
+    if (place.dataset.latex !== undefined) place.replaceChildren();
+  }
+  const withLabels = changed.some(({ source }) => isLabelled(source)) ? all.filter(({ source }) => isLabelled(source)) : [];
+  for (const formula of [...changed.filter(({ key }) => formulas.has(key)), ...withLabels, ...left]) {
+    shown.set(formula.place, formula);
+  }
+  const few = (drawn) => put(drawn, scroller);
+  const many = (drawn) => putMany(drawn, scroller, isShown);
+  (scroller && known.length > FEW ? many : few)(known);
+  if (withLabels.length + left.length === 0) return;
+  if (isShown) await breathe();
+  await loadMathJax();
+  if (withLabels.length > 0) await drawLabelled(withLabels.filter(({ place }) => !isShown || place.isConnected));
+  if (!scroller || !isShown || left.length <= FEW) return drawEach(left, isShown, 1, few);
+  const first = new Set(near(left.map(({ place }) => place), scroller));
+  await drawEach(left.filter(({ place }) => first.has(place)), isShown, 1, few);
+  await drawEach(left.filter(({ place }) => !first.has(place)), isShown, TOGETHER, many);
 }
 
 /** Draws everything in the note editor that is not text. What was drawn before is there at once. */
 export function dress(editor, dark) {
-  for (const drawing of [drawPictures(editor), typesetMath(editor), drawDiagrams(editor, dark)]) {
+  for (const drawing of [drawFormulas(editor), drawDiagrams(editor, dark)]) {
     drawing.catch(console.error);
   }
 }
@@ -302,16 +447,23 @@ export async function drawSmallDiagrams(root, dark) {
   }
 }
 
+// What a block of a note was made of. Its look alone does not tell, because formulas out of view are light.
+const origins = new WeakMap();
+
+const isSame = (before, after) => origins.get(before) === origins.get(after)
+  // The numbers of labelled formulas come from other blocks.
+  && (!isLabelled(origins.get(after) ?? "") || before.isEqualNode(after));
+
 // Replaces only the blocks that changed, so that nothing flickers or jumps while typing.
 function update(container, content) {
   const before = [...container.childNodes];
   const after = [...content.childNodes];
   let start = 0;
-  while (start < before.length && start < after.length && before[start].isEqualNode(after[start])) start++;
+  while (start < before.length && start < after.length && isSame(before[start], after[start])) start++;
   let end = 0;
   while (
     end < before.length - start && end < after.length - start
-    && before[before.length - 1 - end].isEqualNode(after[after.length - 1 - end])
+    && isSame(before[before.length - 1 - end], after[after.length - 1 - end])
   ) end++;
   const next = before[before.length - end] ?? null;
   for (const node of before.slice(start, before.length - end)) node.remove();
@@ -341,8 +493,18 @@ export async function show(container, html, dark) {
   const isWanted = takeTurn(container);
   const draft = document.createElement("template");
   draft.innerHTML = html;
-  const results = await Promise.allSettled([typesetMath(draft.content), drawDiagrams(draft.content, dark)]);
+  // Drawing puts one block in place of another, so they keep their order. Diagrams look different in the dark.
+  const written = [...draft.content.childNodes].map((block) => `${dark}${block.outerHTML ?? block.data}`);
+  const scroller = scrollerOf(container);
+  const results = await Promise.allSettled([drawFormulas(draft.content, scroller), drawDiagrams(draft.content, dark)]);
   for (const result of results) if (result.status === "rejected") console.error(result.reason);
   addCodeTools(draft.content);
-  if (isWanted()) update(container, draft.content);
+  draft.content.childNodes.forEach((block, index) => origins.set(block, written[index]));
+  if (!isWanted()) return;
+  update(container, draft.content);
+  if (!scroller) return;
+  const places = [...container.querySelectorAll(".math-inline, .math-display")];
+  near(places, scroller).forEach(complete);
+  watch(places, scroller);
+  drawFormulas(container).catch(console.error);
 }

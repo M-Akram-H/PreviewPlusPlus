@@ -12,7 +12,7 @@ use crate::{
 };
 use leptos::prelude::*;
 use live::{Note, Page, Row, View};
-use model::{document::DocumentKind, settings::LineNumbers};
+use model::document::DocumentKind;
 use std::{ops::Range, sync::Arc};
 use wasm_bindgen::prelude::*;
 
@@ -30,8 +30,6 @@ extern "C" {
         before: i32,
         after: i32,
     );
-    #[wasm_bindgen(js_name = setNumbers)]
-    fn set_numbers(editor: &web_sys::HtmlElement, numbers: &[u32]);
     #[wasm_bindgen(js_name = readSelection)]
     fn read_selection(editor: &web_sys::HtmlElement) -> Vec<u32>;
     #[wasm_bindgen(js_name = writeSelection)]
@@ -63,7 +61,7 @@ pub struct Shown {
 }
 
 impl Shown {
-    fn row_at(&self, position: usize) -> usize {
+    pub(super) fn row_at(&self, position: usize) -> usize {
         row_at(&self.rows, position)
     }
 }
@@ -144,7 +142,7 @@ impl Editor {
 
     fn sheet(self) -> Page {
         let marks = [self.math.marks.get(), self.match_marks()].concat();
-        self.document.text.with(|text| match self.document.kind {
+        let mut page = self.document.text.with(|text| match self.document.kind {
             DocumentKind::Markdown if text.len() <= MAX_STYLED => {
                 let touched = if self.has_focus() { vec![self.selection()] } else { Vec::new() };
                 let with_pictures = self.settings(|settings| settings.live_preview);
@@ -160,34 +158,15 @@ impl Editor {
             }
             DocumentKind::Json | DocumentKind::Code if text.len() <= MAX_STYLED => {
                 let marks = [marks, self.bracket_marks()].concat();
-                let mut page = live::plain(text, &self.code.spans.get(), &marks);
-                if self.document.kind == DocumentKind::Code && self.has_focus() {
-                    let row = row_at(&page.rows, self.selected.get_value().focus);
-                    page.rows[row].html = page.rows[row].html.replacen("class=\"line\"", "class=\"line current\"", 1);
-                }
-                page
+                live::plain(text, &self.code.spans.get(), &marks)
             }
             _ => live::plain(text, &[], &marks),
-        })
-    }
-
-    fn number_lines(self, host: &web_sys::HtmlElement) {
-        let kind = self.settings(|settings| settings.line_numbers);
-        if kind == LineNumbers::Off && self.document.kind != DocumentKind::Code {
-            return;
-        }
-        let cursor = self.document.cursor.get_untracked().filter(|_| kind == LineNumbers::Hybrid);
-        let cursor = cursor.map(|cursor| self.vim_block().unwrap_or(cursor));
-        let numbers: Vec<u32> = self.shown.with_value(|shown| {
-            // "Hybrid" counts from the line with the cursor.
-            let current = cursor.map(|cursor| shown.rows[shown.row_at(cursor)].line);
-            let number = |row: &Row| match current {
-                Some(current) if current != row.line => row.line.abs_diff(current) as u32,
-                _ => row.line as u32 + 1,
-            };
-            shown.rows.iter().map(number).collect()
         });
-        set_numbers(host, &numbers);
+        if self.document.kind == DocumentKind::Code && self.has_focus() {
+            let row = row_at(&page.rows, self.selected.get_value().focus);
+            page.rows[row].html = page.rows[row].html.replacen("class=\"line\"", "class=\"line current\"", 1);
+        }
+        page
     }
 
     /// The row of a position, and the letters in front of it there as the browser counts them.

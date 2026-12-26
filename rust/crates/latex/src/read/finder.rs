@@ -12,6 +12,8 @@ use std::ops::Range;
 pub struct Finder<'a> {
     note: &'a str,
     cursor: Option<usize>,
+    /// If only one place matters, all other paragraphs are skipped.
+    only: Option<usize>,
     pub formulas: Vec<Formula>,
     pub problems: Vec<Problem>,
 }
@@ -28,12 +30,20 @@ enum Break {
 impl<'a> Finder<'a> {
     /// `cursor` is where someone is writing, if that matters.
     pub fn run(note: &'a str, cursor: Option<usize>) -> Self {
-        let mut finder = Self { note, cursor, formulas: Vec::new(), problems: Vec::new() };
-        let mut at = front_matter(note);
-        while at < note.len() {
-            at = finder.block(at);
+        Self { note, cursor, only: None, formulas: Vec::new(), problems: Vec::new() }.read()
+    }
+
+    /// The same for the paragraph around `cursor` alone. In a long note, that is much less to read with every key.
+    pub fn run_at(note: &'a str, cursor: usize) -> Self {
+        Self { note, cursor: Some(cursor), only: Some(cursor), formulas: Vec::new(), problems: Vec::new() }.read()
+    }
+
+    fn read(mut self) -> Self {
+        let mut at = front_matter(self.note);
+        while at < self.note.len() && self.only.is_none_or(|only| at <= only) {
+            at = self.block(at);
         }
-        finder
+        self
     }
 
     /// Reads the paragraph or code block at `start` and returns where it ends.
@@ -84,6 +94,9 @@ impl<'a> Finder<'a> {
     }
 
     fn paragraph(&mut self, block: Range<usize>, why: Break) {
+        if self.only.is_some_and(|only| block.end < only) {
+            return;
+        }
         let mut at = block.start;
         while let Some(length) = self.note[at..block.end].find(['$', '`', '\\']) {
             let sign = at + length;
