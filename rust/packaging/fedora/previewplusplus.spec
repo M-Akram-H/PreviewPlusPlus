@@ -1,5 +1,5 @@
 Name:           previewplusplus
-Version:        0.5.0
+Version:        0.5.1
 Release:        1%{?dist}
 Summary:        Read and annotate PDFs, and write linked notes next to them
 # Ours first, then those of the libraries. Their texts are in THIRD-PARTY-LICENSES.txt.
@@ -66,6 +66,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/com.previewplusplus.a
 %{_prefix}/lib/sushi/plugins-1/previewplusplus.js
 
 %changelog
+* Sat Dec 26 2026 Preview++ contributors - 0.5.1-1
+- Keeps pages and pictures on the screen while they are zoomed, without flickering
+- Scrolls and types smoothly in long programs and notes, also on slow computers
+- Shows notes with many formulas sooner
+
 * Fri Dec 25 2026 Preview++ contributors - 0.5.0-1
 - Imports files and folders into the workspace
 - Zooms to where the pointer is

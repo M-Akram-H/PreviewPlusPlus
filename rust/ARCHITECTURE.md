@@ -141,6 +141,24 @@ things are ours:
 - **Pages of a PDF** are drawn by the processor, in 5 to 20 milliseconds. A graphics card would spend that
   time on handing the finished picture back.
 
+## Smooth on slow computers
+
+What the web view of Linux finds hard is not what Chromium finds hard, so measure in both. Four things are the
+way they are because of that:
+
+- **Zooming** moves the content on a stage (`ui/src/widgets/stage.rs`). A new size and a new scroll position at
+  the same time would show an empty page for a moment. So the content only shifts in its place while the wheel
+  turns. The area scrolls after a rest, under a still copy of what is on the screen. How long that takes is
+  counted in painted frames: a fixed time is too short when the computer is busy.
+- **Pages of a PDF** stay on the screen while they are zoomed. `ui/src/pdf/sharpness.rs` lets the picture that is
+  there grow, and fetches a sharp one when the size rests. New pages begin with a small picture.
+- **Line numbers of code** are one column, not one for each line (`ui/src/notes/editor/gutter.rs`). Thousands of
+  lines that each keep something in place took a fifth of a second for every step of scrolling.
+- **Formulas** far from the view keep their size, but not their parts (`ui/js/typeset.js`). In between, only the
+  inside of a drawing may be filled. Whatever could move the text waits until scrolling rests.
+
+`content-visibility` and `contain` on every line look like the simpler way. WebKitGTK does not get done with them.
+
 ## The note editor
 
 The text on screen is always the text of the file. Formatting only adds to it, or hides signs such as
