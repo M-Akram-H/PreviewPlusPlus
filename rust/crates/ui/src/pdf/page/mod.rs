@@ -50,7 +50,7 @@ pub fn PageView(index: usize, viewer: Viewer) -> impl IntoView {
     let drawn = Memo::new(move |_| viewer.drawn_here(index, &lacking.get()));
     view! {
         <div class="page" class:dark=move || viewer.has_dark_pages() style=position>
-            <PagePicture index viewer scale lacking />
+            <PagePicture index viewer lacking />
             <svg class="page-overlay marker" viewBox=view_box>
                 <Highlights drawn viewer />
                 <MarkedWords index viewer />

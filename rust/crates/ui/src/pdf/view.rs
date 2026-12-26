@@ -7,6 +7,7 @@ use super::{
     page::PageView,
     page_pill::PagePill,
     redaction::RedactionBar,
+    sharpness::fetch_ahead,
     text_box::panel::BoxPanel,
     thumbnails::ThumbnailRail,
     tools::Tool,
@@ -16,7 +17,7 @@ use crate::{
     browser::{self, closest},
     find::FindBar,
     state::{OpenDocument, use_app},
-    widgets::{Glyph, Unavailable},
+    widgets::{Glyph, OnStage, Unavailable},
 };
 use leptos::{ev, prelude::*};
 use model::file::file_name;
@@ -55,17 +56,15 @@ pub fn PdfView(pane: Uuid) -> impl IntoView {
     });
     on_cleanup(move || elsewhere.remove());
 
-    let visible = Memo::new(move |_| {
-        let height = viewer.size.get().1;
-        viewer.layout.with(|layout| layout.visible(viewer.scroll.get(), height))
+    let visible = Memo::new(move |_| viewer.visible());
+    fetch_ahead(visible, move |page, scale| {
+        let is_there = page < document.page_count();
+        is_there.then(|| document.page_address(page, scale, viewer.has_dark_pages(), &[])).flatten()
     });
-    let content_size =
-        move || viewer.layout.with(|layout| format!("width: {}px; height: {}px", layout.width, layout.height));
     let on_wheel = move |event: ev::WheelEvent| {
         if event.ctrl_key() || event.meta_key() {
             event.prevent_default();
-            // Trackpads report many small steps, mouse wheels a few large ones.
-            let by = (-event.delta_y() / 500.0).clamp(-0.2, 0.2);
+            let by = browser::zoomed(&event) - 1.0;
             let at = viewer.container.get_untracked().map(|pages| browser::pointer_in(&pages, &event));
             viewer.zoom_by(untrack(|| viewer.zoom_factor()) * by, at);
         }
@@ -88,7 +87,7 @@ pub fn PdfView(pane: Uuid) -> impl IntoView {
             <div
                 class="pages"
                 class:drawing=move || !matches!(viewer.tool.get(), None | Some(Tool::Markup(_)))
-                class:fits=move || viewer.layout.with(|layout| layout.width <= viewer.size.get().0 + 0.5)
+                class:fits=move || viewer.stage.room().0 <= viewer.size.get().0 + 0.5
                 style:cursor=cursor
                 tabindex="0"
                 node_ref=viewer.container
@@ -105,12 +104,12 @@ pub fn PdfView(pane: Uuid) -> impl IntoView {
                 on:dragover=move |event| event.prevent_default()
                 on:drop=move |event| viewer.drop_files(&event)
             >
-                <div class="pages-content" style=content_size>
+                <OnStage stage=viewer.stage>
                     <For each=move || visible.get() key=|index| *index let(index)>
                         <PageView index viewer />
                     </For>
                     <Follower viewer />
-                </div>
+                </OnStage>
             </div>
             <PageContextMenu viewer menu />
             <BoxPanel viewer />

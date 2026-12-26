@@ -31,7 +31,9 @@ impl Viewer {
     /// Changes the zoom by a share of the page's own size, but never past a zoom that fits. What is `at` a
     /// place in the view stays there, or else what is in the middle.
     pub fn zoom_by(self, by: f64, at: Option<(f64, f64)>) {
-        let held = self.hold(at);
+        let before = self.held.get_value();
+        // A wheel may turn several times before the pages have moved. The first time counts.
+        self.held.set_value(before.or_else(|| self.hold(at)));
         let current = untrack(|| self.zoom_factor());
         let (layout, page) = self.view.with_untracked(|view| (view.pdf_layout, view.page));
         let fits = self.document.info.with_untracked(|info| {
@@ -45,20 +47,15 @@ impl Viewer {
             })
         });
         self.set_zoom(Zoom::step(current, by, &fits));
-        if untrack(|| self.zoom_factor()) != current {
-            self.held.set_value(held);
+        if untrack(|| self.zoom_factor()) == current {
+            self.held.set_value(before);
         }
     }
 
     fn hold(self, at: Option<(f64, f64)>) -> Option<Held> {
-        // A wheel may turn several times before the pages have moved. The first time counts.
-        self.held.get_value().or_else(|| {
-            let container = self.container.get_untracked()?;
-            let scroll = (f64::from(container.scroll_left()), f64::from(container.scroll_top()));
-            let (width, height) = self.size.get_untracked();
-            let at = at.unwrap_or((width / 2.0, height / 2.0));
-            self.layout.with_untracked(|layout| Held::new(layout, scroll, at))
-        })
+        let (width, height) = self.size.get_untracked();
+        let at = at.unwrap_or((width / 2.0, height / 2.0));
+        self.layout.with_untracked(|layout| Held::new(layout, self.stage.place(), at))
     }
 
     pub fn set_zoom(self, zoom: Zoom) {

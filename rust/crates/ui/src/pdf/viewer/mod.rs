@@ -21,12 +21,14 @@ use super::{
         snapping::Guides,
     },
     pointer::{Gesture, Hover},
+    sharpness::sharpness,
     tools::Tool,
 };
 use crate::{
     browser::use_size,
     find::Find,
     state::{App, Stake},
+    widgets::Stage,
 };
 use leptos::{html, prelude::*};
 use model::{
@@ -50,8 +52,13 @@ pub struct Viewer {
     pub scrolled_at: StoredValue<f64>,
     pub layout: Memo<Layout>,
     anchor: StoredValue<Anchor>,
+    /// How far right the reader looks, as a share of the width of the pages.
+    middle: StoredValue<f64>,
     /// While the zoom changes.
     held: StoredValue<Option<Held>>,
+    pub stage: Stage,
+    /// What the pictures of the pages are made for, in CSS pixels per point.
+    pub sharpness: Signal<f64>,
 
     pub tool: RwSignal<Option<Tool>>,
     pub color: RwSignal<InkColor>,
@@ -110,6 +117,8 @@ impl Viewer {
                     .unwrap_or_default()
             })
         });
+        let pages = Memo::new(move |_| layout.with(|layout| (layout.width, layout.height)));
+        let scale = Memo::new(move |_| layout.with(|layout| layout.scale));
         let start = Anchor { page: view.with_untracked(|view| view.page), fraction: 0.0 };
         let viewer = Self {
             app,
@@ -122,7 +131,10 @@ impl Viewer {
             scrolled_at: StoredValue::new(0.0),
             layout,
             anchor: StoredValue::new(start),
+            middle: StoredValue::new(0.5),
             held: StoredValue::new(None),
+            stage: Stage::new(container, size, pages.into()),
+            sharpness: sharpness(scale),
             tool: RwSignal::new(None),
             color: app.ink_color,
             picture: RwSignal::new(None),

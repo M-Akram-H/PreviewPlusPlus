@@ -153,6 +153,16 @@ pub fn pointer_in(element: &web_sys::Element, event: &web_sys::MouseEvent) -> (f
     (x - bounds.left(), y - bounds.top())
 }
 
+/// How much larger something becomes when the wheel is turned over it. Trackpads report many small steps, mouse wheels a
+/// few large ones. The same way back leads to the size from before.
+pub fn zoomed(event: &web_sys::WheelEvent) -> f64 {
+    zoom_for(event.delta_y())
+}
+
+fn zoom_for(delta: f64) -> f64 {
+    (-delta / 500.0).clamp(-0.2, 0.2).exp()
+}
+
 /// Asks the user for files of their computer, then runs `chosen` with them.
 pub fn choose_files(accept: &str, chosen: impl FnOnce(Vec<web_sys::File>) + 'static) {
     let Some(field) =
@@ -187,4 +197,17 @@ pub fn repeat_key(event: &web_sys::KeyboardEvent) -> bool {
     options.set_cancelable(true);
     let copy = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict(&event.type_(), &options);
     copy.ok().and_then(|copy| window().dispatch_event(&copy).ok()).unwrap_or(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zooming_out_undoes_zooming_in() {
+        for delta in [3.0, 57.0, 120.0] {
+            assert!(zoom_for(-delta) > 1.0);
+            assert!((zoom_for(-delta) * zoom_for(delta) - 1.0).abs() < 1e-9);
+        }
+    }
 }

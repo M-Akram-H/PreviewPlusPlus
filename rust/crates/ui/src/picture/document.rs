@@ -1,5 +1,5 @@
 use super::held::Held;
-use crate::{api::Project, browser::use_size, find::Find, state::App};
+use crate::{api::Project, browser::use_size, find::Find, state::App, widgets::Stage};
 use leptos::{html, prelude::*};
 use model::{
     pdf::{PageMatch, TextLine},
@@ -25,6 +25,9 @@ pub struct PictureDocument {
     /// Size of the room it has.
     pub room: Signal<(f64, f64)>,
     pub area: NodeRef<html::Div>,
+    /// Size of the picture as it is shown.
+    pub shown: Memo<(f64, f64)>,
+    pub stage: Stage,
     /// While the zoom changes.
     pub(super) held: StoredValue<Option<Held>>,
     /// The words in the picture, counted in its pixels.
@@ -40,47 +43,48 @@ impl PictureDocument {
         let area = NodeRef::new();
         let zoom = Memo::new(move |_| app.pane(pane).and_then(|pane| pane.view.zoom).unwrap_or(Zoom::FitPage));
         let turns = Memo::new(move |_| app.pane(pane).map_or(0, |pane| pane.view.turns));
-        Self {
+        let natural = RwSignal::new((0.0, 0.0));
+        let room = use_size(area);
+        let shown = Memo::new(move |_| {
+            let (width, height) = turned(natural.get(), turns.get());
+            let factor = factor(zoom.get(), (width, height), room.get());
+            (width * factor, height * factor)
+        });
+        let picture = Self {
             app,
             project,
             pane,
             path,
             zoom,
             turns,
-            natural: RwSignal::new((0.0, 0.0)),
-            room: use_size(area),
+            natural,
+            room,
             area,
+            shown,
+            stage: Stage::new(area, room, shown.into()),
             held: StoredValue::new(None),
             lines: RwSignal::default(),
             find: Find::new(app),
             matches: RwSignal::default(),
             goal: StoredValue::new(None),
-        }
+        };
+        picture.keep_place();
+        picture
     }
 
     /// 1 shows the picture in its own size.
     pub fn factor(self) -> f64 {
-        match self.zoom.get() {
-            Zoom::Scale(factor) => factor,
-            Zoom::FitWidth => self.fitting().0,
-            Zoom::FitPage => self.fitting().0.min(self.fitting().1),
-        }
-        .clamp(Zoom::MIN, Zoom::MAX)
+        factor(self.zoom.get(), turned(self.natural.get(), self.turns.get()), self.room.get())
     }
 
-    /// What fits the width and the height.
-    fn fitting(self) -> (f64, f64) {
-        let (width, height) = self.natural.get();
-        // Standing on its side, the picture is as wide as it is high.
-        let (width, height) = if self.turns.get() % 2 == 1 { (height, width) } else { (width, height) };
-        let room = self.room.get();
-        ((room.0 - 2.0 * MARGIN) / width.max(1.0), (room.1 - 2.0 * MARGIN) / height.max(1.0))
-    }
-
-    /// What is `at` a place in the window stays there, or else what is in the middle of the view.
+    /// What is `at` a place in the view stays there, or else what is in the middle.
     pub fn zoom_by(self, by: f64, at: Option<(f64, f64)>) {
+        let before = untrack(|| self.factor());
         self.hold(at);
-        self.set_zoom(Zoom::step(untrack(|| self.factor()), by, &[]));
+        self.set_zoom(Zoom::step(before, by, &[]));
+        if untrack(|| self.factor()) == before {
+            self.held.set_value(None);
+        }
     }
 
     pub fn set_zoom(self, zoom: Zoom) {
@@ -91,4 +95,20 @@ impl PictureDocument {
     pub fn turn(self, by: i8) {
         self.app.update_view(self.pane, |view| view.turns = (view.turns as i8 + by).rem_euclid(4) as u8);
     }
+}
+
+/// The size of a turned picture. Standing on its side, it is as wide as it was high.
+fn turned((width, height): (f64, f64), turns: u8) -> (f64, f64) {
+    if turns % 2 == 1 { (height, width) } else { (width, height) }
+}
+
+fn factor(zoom: Zoom, (width, height): (f64, f64), room: (f64, f64)) -> f64 {
+    let fits_width = (room.0 - 2.0 * MARGIN) / width.max(1.0);
+    let fits_height = (room.1 - 2.0 * MARGIN) / height.max(1.0);
+    match zoom {
+        Zoom::Scale(factor) => factor,
+        Zoom::FitWidth => fits_width,
+        Zoom::FitPage => fits_width.min(fits_height),
+    }
+    .clamp(Zoom::MIN, Zoom::MAX)
 }

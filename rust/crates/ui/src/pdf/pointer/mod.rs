@@ -246,10 +246,8 @@ impl Viewer {
     pub fn position(self, event: &web_sys::MouseEvent) -> (f64, f64) {
         let Some(container) = self.container.get_untracked() else { return (0.0, 0.0) };
         let bounds = container.get_bounding_client_rect();
-        (
-            f64::from(event.client_x()) - bounds.left() + f64::from(container.scroll_left()),
-            f64::from(event.client_y()) - bounds.top() + f64::from(container.scroll_top()),
-        )
+        let (left, top) = self.stage.place();
+        (f64::from(event.client_x()) - bounds.left() + left, f64::from(event.client_y()) - bounds.top() + top)
     }
 
     /// Points for a number of pixels on the screen.

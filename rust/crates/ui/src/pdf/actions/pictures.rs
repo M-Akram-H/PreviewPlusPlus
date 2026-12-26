@@ -136,9 +136,7 @@ impl Viewer {
 
     /// The middle of what shows of the page that shows most.
     fn middle_of_view(self) -> Option<(usize, Point)> {
-        let container = self.container.get_untracked()?;
-        let (left, top) = (f64::from(container.scroll_left()), f64::from(container.scroll_top()));
-        let (width, height) = (f64::from(container.client_width()), f64::from(container.client_height()));
+        let ((left, top), (width, height)) = (self.stage.place(), self.size.get_untracked());
         self.layout.with_untracked(|layout| {
             let visible = |page: &super::super::geometry::layout::Placed| {
                 let (x, y) = (page.x.max(left), page.y.max(top));

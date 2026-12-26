@@ -100,8 +100,9 @@ impl Layout {
         self.pages.iter().find(|placed| placed.index == page)
     }
 
-    /// Pages in or near the visible part.
+    /// Pages in or near the visible part. Nobody can scroll past the ends.
     pub fn visible(&self, top: f64, height: f64) -> Vec<usize> {
+        let top = top.min(self.height - height).max(0.0);
         let (from, to) = (top - height * AHEAD, top + height * (1.0 + AHEAD));
         self.pages.iter().filter(|page| page.y + page.height >= from && page.y <= to).map(|page| page.index).collect()
     }
@@ -204,6 +205,14 @@ mod tests {
         assert_eq!((layout.top_of(0), layout.top_of(2)), (0.0, 2.0 * 1614.0));
         assert_eq!(layout.page_at(layout.top_of(2), VIEW.1), 2);
         assert_eq!(layout.anchor(layout.top_of(2)), Anchor { page: 2, fraction: 0.0 });
+    }
+
+    #[test]
+    fn the_last_pages_are_there_when_asked_for_more() {
+        let layout = Layout::new(&[A4; 5], PdfLayout::Continuous, Zoom::Scale(0.5), (1000.0, 900.0), BELOW_PILLS, 0);
+        // The top of the last page cannot get to the top of the view, so those before it are in sight.
+        assert_eq!(layout.visible(layout.top_of(4), 900.0), layout.visible(layout.height - 900.0, 900.0));
+        assert_eq!(layout.visible(-500.0, 900.0), layout.visible(0.0, 900.0));
     }
 
     #[test]

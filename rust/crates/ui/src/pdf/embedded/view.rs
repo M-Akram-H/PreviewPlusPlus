@@ -2,16 +2,15 @@
 
 use super::{
     EmbedAction,
-    fit::turned,
     menu::EmbedMenu,
     page::EmbeddedPage,
     state::{Embedded, Remembered},
 };
 use crate::{
     api::Project,
-    browser::{capture_pointer, copy_text, pointer, pointer_in},
+    browser::{capture_pointer, copy_text, pointer, pointer_in, zoomed},
     state::App,
-    widgets::{Glyph, Icon, PopupAt},
+    widgets::{Glyph, Icon, OnStage, PopupAt},
 };
 use leptos::{ev, prelude::*};
 use model::{
@@ -77,19 +76,14 @@ pub fn EmbeddedPdf(
 
 #[component]
 fn Pages(embedded: Embedded) -> impl IntoView {
-    let visible = Memo::new(move |_| {
-        let height = embedded.size.get().1;
-        embedded.layout.with(|layout| layout.visible(embedded.top.get(), height))
-    });
-    let content =
-        move || embedded.layout.with(|layout| format!("width: {}px; height: {}px", layout.width, layout.height));
+    let visible = Memo::new(move |_| embedded.visible());
     let dragged = StoredValue::new(None);
     let turn = move |event: ev::WheelEvent| {
         if event.ctrl_key() || event.meta_key() {
             event.prevent_default();
             event.stop_propagation();
             let at = embedded.viewport.get_untracked().map(|pages| pointer_in(&pages, &event));
-            embedded.zoom_by(turned(event.delta_y()), at);
+            embedded.zoom_by(zoomed(&event), at);
         }
     };
     let key = move |event: ev::KeyboardEvent| {
@@ -113,11 +107,11 @@ fn Pages(embedded: Embedded) -> impl IntoView {
             on:pointercancel=move |_| dragged.set_value(None)
             on:click=move |event| embedded.click(&event)
         >
-            <div class="pages-content" style=content>
+            <OnStage stage=embedded.stage>
                 <For each=move || visible.get() key=|index| *index let(index)>
                     <EmbeddedPage index embedded />
                 </For>
-            </div>
+            </OnStage>
         </div>
     }
 }

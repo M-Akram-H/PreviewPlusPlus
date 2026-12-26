@@ -1,7 +1,14 @@
 //! Which part of the document a view shows.
 
 use super::Viewer;
-use crate::{browser, pdf::geometry::layout::Anchor, state::Jump};
+use crate::{
+    browser,
+    pdf::geometry::{
+        held::{middle, staying},
+        layout::{Anchor, Layout},
+    },
+    state::Jump,
+};
 use leptos::prelude::*;
 use model::{pdf::PageLinkTarget, search::Place};
 use std::mem;
@@ -16,24 +23,36 @@ impl Viewer {
             if is_waiting.try_update_value(|is_waiting| mem::replace(is_waiting, true)) != Some(false) {
                 return;
             }
-            request_animation_frame(move || {
+            browser::before_it_shows(move || {
                 is_waiting.try_set_value(false);
-                let Some(container) = self.container.try_get_untracked().flatten() else { return };
-                let held = self.held.try_update_value(Option::take).flatten();
-                let (left, top) = self.layout.with_untracked(|layout| {
-                    held.and_then(|held| held.scroll(layout)).unwrap_or_else(|| {
-                        let middle = (layout.width - f64::from(container.client_width())) / 2.0;
-                        (middle, layout.offset(self.anchor.get_value()))
-                    })
-                });
-                container.set_scroll_left(left.round() as i32);
-                container.set_scroll_top(top.round() as i32);
-                if held.is_some() {
-                    // Now, because the next change may come before the browser tells about this one.
-                    self.scrolled();
+                let Some(place) = self.layout.try_with_untracked(|layout| self.staying(layout)) else { return };
+                self.stage.resized(place);
+                if self.held.try_update_value(Option::take).flatten().is_some() {
+                    self.moved();
+                } else {
+                    // The reader is where they were, even if the new size has no room for that right now.
+                    self.scroll.set(place.1);
                 }
             });
         });
+    }
+
+    fn staying(self, layout: &Layout) -> (f64, f64) {
+        staying(
+            layout,
+            self.held.get_value(),
+            self.anchor.get_value(),
+            self.middle.get_value(),
+            self.size.get_untracked().0,
+        )
+    }
+
+    /// The pages to draw. When they get a new size, this already goes by where they will be scrolled to. By the old
+    /// position, those in view would be taken away for a moment, and come back without their pictures.
+    pub fn visible(self) -> Vec<usize> {
+        self.scroll.track();
+        let height = self.size.get().1;
+        self.layout.with(|layout| layout.visible(self.staying(layout).1, height))
     }
 
     pub(super) fn follow_jumps(self) {
@@ -57,17 +76,20 @@ impl Viewer {
 
     /// Called on every scroll event.
     pub fn scrolled(self) {
-        let Some(container) = self.container.get_untracked() else { return };
-        // A hidden tab reports position zero, which is not where the reader left off.
-        if container.client_height() == 0 {
-            return;
+        if self.stage.scrolled() {
+            self.moved();
         }
-        let top = f64::from(container.scroll_top());
-        self.scroll.set(top);
+    }
+
+    /// Another part of the document shows.
+    fn moved(self) {
+        let ((left, top), width) = (self.stage.place(), self.size.get_untracked().0);
+        self.middle.set_value(self.layout.with_untracked(|layout| middle(layout, left, width)));
         self.scrolled_at.set_value(js_sys::Date::now());
         let (anchor, page) =
             self.layout.with_untracked(|layout| (layout.anchor(top), layout.page_at(top, self.size.get_untracked().1)));
         self.anchor.set_value(anchor);
+        self.scroll.set(top);
         if self.view.with_untracked(|view| view.page != page && view.pdf_layout.is_continuous()) {
             self.app.moved_to(self.pane, page, false);
             self.app.update_view(self.pane, |view| view.page = page);
@@ -94,8 +116,9 @@ impl Viewer {
         self.anchor.set_value(Anchor { page, fraction: 0.0 });
         self.app.update_view(self.pane, |view| view.page = page);
         request_animation_frame(move || {
-            if let Some(container) = self.container.try_get_untracked().flatten() {
-                container.set_scroll_top(self.layout.with_untracked(|layout| layout.top_of(page)) as i32);
+            if let Some(top) = self.layout.try_with_untracked(|layout| layout.top_of(page)) {
+                self.stage.go_to((self.stage.place().0, top));
+                self.moved();
             }
         });
     }
@@ -105,15 +128,12 @@ impl Viewer {
         if self.view.with_untracked(|view| !view.pdf_layout.is_continuous()) {
             return self.go_to(page);
         }
-        let Some(container) = self.container.get_untracked() else { return };
-        self.layout.with_untracked(|layout| {
-            let Some(placed) = layout.placed(page) else { return };
-            let target = placed.y + y * layout.scale;
-            let (top, height) = (f64::from(container.scroll_top()), f64::from(container.client_height()));
-            if target < top + 90.0 || target > top + height - 60.0 {
-                container.set_scroll_top((target - height / 3.0).max(0.0) as i32);
-            }
-        });
+        let ((left, top), (_, height)) = (self.stage.place(), self.size.get_untracked());
+        let target = self.layout.with_untracked(|layout| layout.placed(page).map(|placed| placed.y + y * layout.scale));
+        if let Some(target) = target.filter(|target| *target < top + 90.0 || *target > top + height - 60.0) {
+            self.stage.go_to((left, (target - height / 3.0).max(0.0)));
+            self.moved();
+        }
     }
 
     /// Turns the page, or both when two are open.

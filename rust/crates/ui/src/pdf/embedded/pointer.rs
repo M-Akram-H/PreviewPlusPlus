@@ -15,8 +15,9 @@ impl Embedded {
     fn at(self, event: &web_sys::MouseEvent) -> Option<(f64, f64)> {
         let viewport = self.viewport.get_untracked()?;
         let bounds = viewport.get_bounding_client_rect();
-        let x = f64::from(event.client_x()) - bounds.left() + f64::from(viewport.scroll_left());
-        let y = f64::from(event.client_y()) - bounds.top() + f64::from(viewport.scroll_top());
+        let (left, top) = self.stage.place();
+        let x = f64::from(event.client_x()) - bounds.left() + left;
+        let y = f64::from(event.client_y()) - bounds.top() + top;
         Some((x, y))
     }
 

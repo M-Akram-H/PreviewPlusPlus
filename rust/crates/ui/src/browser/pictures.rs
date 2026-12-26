@@ -42,7 +42,8 @@ pub async fn read_as_png(file: &web_sys::Blob) -> Option<(String, (f64, f64))> {
     Some((png, (width, height)))
 }
 
-async fn load(address: &str) -> Option<web_sys::HtmlImageElement> {
+/// A picture that can be drawn at once.
+pub(super) async fn load(address: &str) -> Option<web_sys::HtmlImageElement> {
     let picture = web_sys::HtmlImageElement::new().ok()?;
     picture.set_src(address);
     JsFuture::from(picture.decode()).await.ok()?;

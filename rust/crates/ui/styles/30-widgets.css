@@ -327,3 +327,44 @@
   color: #ffffff;
   text-align: center;
 }
+
+/* What lies in a scrolling area. While its size changes, it is shifted instead of scrolled. */
+/* Small content has the whole view. The numbers from the program must not say so: they would be a little off, or
+   from before a scroll bar came, and then the scroll bars and the size would change each other for ever. */
+.stage-room,
+.stage-sheet {
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.stage-room {
+  position: relative;
+}
+
+.stage-room.shifted {
+  overflow: clip;
+}
+
+/* Nothing in it gets above the cover. It has no layer of its own, which would be empty after every step. */
+.stage-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  isolation: isolate;
+}
+
+/* A still copy of what the reader sees, while the area scrolls below. */
+.stage-cover {
+  display: none;
+}
+
+.stage-cover.up {
+  position: sticky;
+  display: block;
+  top: 0;
+  left: 0;
+  overflow: clip;
+  max-width: 100%;
+  max-height: 100%;
+  pointer-events: none;
+}

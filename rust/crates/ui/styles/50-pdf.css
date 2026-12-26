@@ -68,11 +68,6 @@
   touch-action: none;
 }
 
-.pages-content {
-  position: relative;
-  margin: 0 auto;
-}
-
 .page {
   position: absolute;
   background: #fff;

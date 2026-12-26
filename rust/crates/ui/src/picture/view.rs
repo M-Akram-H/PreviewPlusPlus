@@ -3,7 +3,7 @@ use crate::{
     browser,
     find::FindBar,
     state::{Jump, OpenDocument, use_app},
-    widgets::{Glyph, Icon},
+    widgets::{Glyph, Icon, OnStage},
 };
 use leptos::{ev, html, prelude::*};
 use model::file::file_name;
@@ -45,9 +45,8 @@ pub fn PictureView(pane: Uuid) -> impl IntoView {
     };
     // The frame has the size of the turned picture, so that scrolling reaches all of it.
     let frame = move || {
-        let ((width, height), factor) = (picture.natural.get(), picture.factor());
-        let (width, height) = if picture.turns.get() % 2 == 1 { (height, width) } else { (width, height) };
-        format!("width: {}px; height: {}px", width * factor, height * factor)
+        let (width, height) = picture.shown.get();
+        format!("width: {width}px; height: {height}px")
     };
     let own = move || {
         let ((width, height), factor) = (picture.natural.get(), picture.factor());
@@ -58,27 +57,35 @@ pub fn PictureView(pane: Uuid) -> impl IntoView {
         if event.ctrl_key() || event.meta_key() {
             event.prevent_default();
             let factor = untrack(|| picture.factor());
-            picture.zoom_by(factor * (-event.delta_y() / 500.0).clamp(-0.2, 0.2), Some(browser::pointer(&event)));
+            let at = picture.area.get_untracked().map(|area| browser::pointer_in(&area, &event));
+            picture.zoom_by(factor * (browser::zoomed(&event) - 1.0), at);
         }
     };
     view! {
         <div class="picture">
             <FindBar find=picture.find step=move |by| picture.step_match(by) />
-            <div class="picture-area" node_ref=picture.area on:wheel=on_wheel>
+            <div
+                class="picture-area"
+                node_ref=picture.area
+                on:scroll=move |_| { picture.stage.scrolled(); }
+                on:wheel=on_wheel
+            >
                 <Show when=move || !is_broken.get() fallback=move || view! { <Broken path /> }>
-                    <div class="picture-frame" style=frame>
-                        <div class="picture-sheet" style=own>
-                            <img
-                                src=source
-                                alt=path
-                                draggable="false"
-                                node_ref=image
-                                on:load=loaded
-                                on:error=move |_| is_broken.set(true)
-                            />
-                            <PictureText picture />
+                    <OnStage stage=picture.stage>
+                        <div class="picture-frame" style=frame>
+                            <div class="picture-sheet" style=own>
+                                <img
+                                    src=source
+                                    alt=path
+                                    draggable="false"
+                                    node_ref=image
+                                    on:load=loaded
+                                    on:error=move |_| is_broken.set(true)
+                                />
+                                <PictureText picture />
+                            </div>
                         </div>
-                    </div>
+                    </OnStage>
                 </Show>
             </div>
             <InfoPill picture version />

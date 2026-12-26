@@ -1,10 +1,7 @@
 //! A page within a note.
 
 use super::state::Embedded;
-use crate::{
-    browser::{self, Debounce},
-    pdf::{geometry::selection::SelectedPage, page::Area, text_box::position},
-};
+use crate::pdf::{geometry::selection::SelectedPage, page::Area, text_box::position};
 use leptos::prelude::*;
 use model::pdf::{PageLink, PageLinkTarget};
 
@@ -35,7 +32,13 @@ pub fn EmbeddedPage(index: usize, embedded: Embedded) -> impl IntoView {
     };
     view! {
         <div class="page" style=place>
-            <img class="page-picture" alt=format!("Page {}", index + 1) draggable="false" src=picture(index, embedded, scale) />
+            <img
+                class="page-picture"
+                alt=format!("Page {}", index + 1)
+                draggable="false"
+                decoding="sync"
+                src=embedded.picture(index)
+            />
             <svg class="page-overlay marker" viewBox=view_box>
                 {move || embedded.highlights.with(|pages| areas(pages, "embedded-highlight"))}
                 {move || areas(&embedded.selected(), "selected-words")}
@@ -45,26 +48,6 @@ pub fn EmbeddedPage(index: usize, embedded: Embedded) -> impl IntoView {
             }).collect_view()}
         </div>
     }
-}
-
-/// While zooming, the old picture is stretched. A sharp one is fetched once the zoom settles.
-fn picture(index: usize, embedded: Embedded, scale: Memo<f64>) -> Memo<Option<String>> {
-    let sharpness = RwSignal::new(scale.get_untracked());
-    let settle = Debounce::new(180);
-    Effect::new(move || {
-        let scale = scale.get();
-        if sharpness.get_untracked() != scale {
-            settle.run(move || sharpness.set(scale));
-        }
-    });
-    Memo::new(move |_| {
-        // Steps of a quarter let nearby zoom levels share a picture.
-        let scale = (sharpness.get() * browser::pixel_ratio() * 4.0).ceil() / 4.0;
-        embedded.info.with(|info| {
-            let version = &info.as_ref()?.version;
-            Some(embedded.path.with_value(|path| embedded.project.page_url(path, index, scale, false, version, &[])))
-        })
-    })
 }
 
 #[component]

@@ -3,13 +3,17 @@
 use super::fit::{allowed, fitting, is_upright};
 use crate::{
     api::Project,
-    browser::use_size,
-    pdf::geometry::{
-        held::Held,
-        layout::{Anchor, Layout},
-        selection::{SelectedPage, Selection, Texts, selected},
+    browser::{before_it_shows, use_size},
+    pdf::{
+        geometry::{
+            held::{Held, middle, staying},
+            layout::{Anchor, Layout},
+            selection::{SelectedPage, Selection, Texts, selected},
+        },
+        sharpness::{best, pixels_per_point, sharpness},
     },
     state::App,
+    widgets::Stage,
 };
 use leptos::{html, prelude::*, task::spawn_local};
 use model::{
@@ -39,8 +43,13 @@ pub struct Embedded {
     pub top: RwSignal<f64>,
     /// Where the reader is, whatever the size of the pages.
     anchor: StoredValue<Anchor>,
+    /// How far right they look, as a share of the width of the pages.
+    middle: StoredValue<f64>,
     /// While the zoom changes.
     held: StoredValue<Option<Held>>,
+    pub stage: Stage,
+    /// What the pictures of the pages are made for, in CSS pixels per point.
+    sharpness: Signal<f64>,
     pub texts: RwSignal<Texts>,
     asked: StoredValue<HashSet<usize>>,
     pub links: RwSignal<Vec<PageLink>>,
@@ -83,6 +92,8 @@ impl Embedded {
                 Layout::new(pages, PdfLayout::Continuous, Zoom::Scale(scale), size, START, 0)
             })
         });
+        let pages = Memo::new(move |_| layout.with(|layout| (layout.width, layout.height)));
+        let scale = Memo::new(move |_| layout.with(|layout| layout.scale));
         let embedded = Self {
             app,
             project,
@@ -96,7 +107,10 @@ impl Embedded {
             layout,
             top: RwSignal::new(0.0),
             anchor: StoredValue::new(before.anchor),
+            middle: StoredValue::new(0.5),
             held: StoredValue::new(None),
+            stage: Stage::new(viewport, size, pages.into()),
+            sharpness: sharpness(scale),
             asked: StoredValue::new(before.texts.keys().copied().collect()),
             texts: RwSignal::new(before.texts),
             links: RwSignal::new(before.links),
@@ -171,28 +185,61 @@ impl Embedded {
     /// Whatever changes the size of the pages leaves the reader where they were.
     fn keep_place(self) {
         Effect::new(move || {
-            let top = self.layout.with(|layout| layout.offset(self.anchor.get_value()));
-            let Some(viewport) = self.viewport.get() else { return };
-            if self.info.with(Option::is_some) && self.size.get().1 > 0.0 {
-                viewport.set_scroll_top(top.round() as i32);
-                self.top.set(top);
+            self.layout.track();
+            let is_ready = self.viewport.with(Option::is_some) && self.info.with(Option::is_some);
+            if is_ready && self.size.get().1 > 0.0 {
+                before_it_shows(move || self.settle());
             }
         });
     }
 
+    fn settle(self) {
+        let Some(place) = self.layout.try_with_untracked(|layout| self.staying(layout)) else { return };
+        self.stage.resized(place);
+        if self.held.try_update_value(Option::take).flatten().is_some() {
+            self.moved();
+        } else {
+            self.top.set(place.1);
+        }
+    }
+
+    fn staying(self, layout: &Layout) -> (f64, f64) {
+        staying(
+            layout,
+            self.held.get_value(),
+            self.anchor.get_value(),
+            self.middle.get_value(),
+            self.size.get_untracked().0,
+        )
+    }
+
+    /// The pages to draw, by where they will be scrolled to if they have a new size.
+    pub fn visible(self) -> Vec<usize> {
+        self.top.track();
+        let height = self.size.get().1;
+        self.layout.with(|layout| layout.visible(self.staying(layout).1, height))
+    }
+
     pub fn scrolled(self) {
-        let Some(viewport) = self.viewport.get_untracked() else { return };
-        let top = f64::from(viewport.scroll_top());
+        if self.stage.scrolled() {
+            self.moved();
+        }
+    }
+
+    fn moved(self) {
+        let ((left, top), width) = (self.stage.place(), self.size.get_untracked().0);
+        self.layout.with_untracked(|layout| {
+            self.anchor.set_value(layout.anchor(top));
+            self.middle.set_value(middle(layout, left, width));
+        });
         self.top.set(top);
-        self.anchor.set_value(self.layout.with_untracked(|layout| layout.anchor(top)));
     }
 
     fn go_to(self, page: usize) {
         self.anchor.set_value(Anchor { page, fraction: 0.0 });
         let top = self.layout.with_untracked(|layout| layout.top_of(page));
-        if let Some(viewport) = self.viewport.get_untracked() {
-            viewport.set_scroll_top(top.round() as i32);
-        }
+        self.stage.go_to((self.stage.place().0, top));
+        self.moved();
     }
 
     pub fn follow(self, link: &PageLinkTarget) {
@@ -209,34 +256,39 @@ impl Embedded {
         Some(format!("{} / {count}", page + 1))
     }
 
+    /// The picture to show of a page.
+    pub fn picture(self, page: usize) -> Memo<Option<String>> {
+        let address = move |scale| {
+            self.info.with(|info| {
+                let version = &info.as_ref()?.version;
+                Some(self.path.with_value(|path| self.project.page_url(path, page, scale, false, version, &[])))
+            })
+        };
+        best(Memo::new(move |_| pixels_per_point(self.sharpness.get()).and_then(address)), address)
+    }
+
     pub fn scale(self) -> f64 {
         self.layout.with(|layout| layout.scale)
     }
 
     /// What is `at` a place in the view stays there, or else what is in the middle.
     pub fn zoom_by(self, factor: f64, at: Option<(f64, f64)>) {
-        self.hold(at);
-        self.zoom.set(Some(allowed(untrack(|| self.scale()) * factor)));
+        let current = untrack(|| self.scale());
+        let next = allowed(current * factor);
+        if next == current {
+            return;
+        }
+        // A wheel may turn several times before the pages have moved. The first time counts.
+        if self.held.with_value(Option::is_none) {
+            self.held.set_value(self.hold(at));
+        }
+        self.zoom.set(Some(next));
     }
 
-    /// Holds on to a spot until the pages are drawn in their new size.
-    fn hold(self, at: Option<(f64, f64)>) {
-        let (false, Some(viewport)) = (self.held.with_value(Option::is_some), self.viewport.get_untracked()) else {
-            return;
-        };
-        let scroll = (f64::from(viewport.scroll_left()), f64::from(viewport.scroll_top()));
+    fn hold(self, at: Option<(f64, f64)>) -> Option<Held> {
         let (width, height) = self.size.get_untracked();
         let at = at.unwrap_or((width / 2.0, height / 2.0));
-        self.held.set_value(self.layout.with_untracked(|layout| Held::new(layout, scroll, at)));
-        request_animation_frame(move || {
-            let held = self.held.try_update_value(Option::take).flatten();
-            let place = held.and_then(|held| self.layout.try_with_untracked(|layout| held.scroll(layout)).flatten());
-            if let (Some((left, top)), Some(viewport)) = (place, self.viewport.try_get_untracked().flatten()) {
-                viewport.set_scroll_left(left.round() as i32);
-                viewport.set_scroll_top(top.round() as i32);
-                self.scrolled();
-            }
-        });
+        self.layout.with_untracked(|layout| Held::new(layout, self.stage.place(), at))
     }
 
     pub fn fit(self) {

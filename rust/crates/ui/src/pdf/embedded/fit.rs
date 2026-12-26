@@ -25,11 +25,6 @@ pub fn fitting(page: PageSize, (width, height): (f64, f64)) -> f64 {
     })
 }
 
-/// Trackpads report many small steps, mouse wheels a few large ones.
-pub fn turned(delta: f64) -> f64 {
-    (-delta.clamp(-40.0, 40.0) * 0.025).exp()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,9 +40,7 @@ mod tests {
     }
 
     #[test]
-    fn turning_the_wheel_up_enlarges() {
-        assert!(turned(-10.0) > 1.0 && turned(10.0) < 1.0);
-        assert_eq!(turned(-400.0), turned(-40.0));
+    fn what_is_no_number_leaves_the_size_alone() {
         assert_eq!(allowed(f64::NAN), 1.0);
     }
 }

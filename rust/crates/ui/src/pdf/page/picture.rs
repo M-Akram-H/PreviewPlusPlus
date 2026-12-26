@@ -1,37 +1,29 @@
 //! The picture of a page.
 
-use crate::{
-    browser::{self, Debounce},
-    pdf::{tools::Tool, viewer::Viewer},
+use crate::pdf::{
+    sharpness::{best, pixels_per_point},
+    tools::Tool,
+    viewer::Viewer,
 };
 use leptos::{ev, prelude::*};
 use model::pdf::AnnotationShape;
 
-/// While zooming, the old picture is stretched. A sharp one is fetched once the zoom settles.
+/// The picture has `lacking` annotations left out.
 #[component]
-pub fn PagePicture(index: usize, viewer: Viewer, scale: Memo<f64>, lacking: RwSignal<Vec<String>>) -> impl IntoView {
+pub fn PagePicture(index: usize, viewer: Viewer, lacking: RwSignal<Vec<String>>) -> impl IntoView {
     let document = viewer.document;
-    let sharpness = RwSignal::new(scale.get_untracked());
-    let settle = Debounce::new(180);
-    Effect::new(move || {
-        let scale = scale.get();
-        if sharpness.get_untracked() != scale {
-            settle.run(move || sharpness.set(scale));
-        }
-    });
     let address = move |without: &[String]| {
-        // Steps of a quarter let nearby zoom levels share a picture.
-        let scale = (sharpness.get() * browser::pixel_ratio() * 4.0).ceil() / 4.0;
+        let scale = pixels_per_point(viewer.sharpness.get())?;
         document.page_address(index, scale, viewer.has_dark_pages(), without)
     };
     let absent = Memo::new(move |_| viewer.absent_here(index));
-    let source = Memo::new(move |_| (address(&absent.get()), absent.get()));
+    let wanted = Memo::new(move |_| absent.with(|absent| address(absent)));
+    let source = best(wanted, move |scale| document.page_address(index, scale, viewer.has_dark_pages(), &[]));
     let loaded = move |event: ev::Event| {
         let shown = event_target::<web_sys::Element>(&event).get_attribute("src");
-        let (wanted, absent) = source.get_untracked();
         // Something may have changed while it was on its way.
-        if shown == wanted {
-            lacking.set(absent);
+        if shown == wanted.get_untracked() {
+            lacking.set(absent.get_untracked());
             document.page_drawn(index);
         }
     };
@@ -52,7 +44,9 @@ pub fn PagePicture(index: usize, viewer: Viewer, scale: Memo<f64>, lacking: RwSi
             class="page-picture"
             alt=format!("Page {}", index + 1)
             draggable="false"
-            src=move || source.with(|(address, _)| address.clone())
+            // Drawn together with everything else, not a moment later.
+            decoding="sync"
+            src=source
             on:load=loaded
         />
     }
