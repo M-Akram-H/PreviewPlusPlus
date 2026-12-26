@@ -20,13 +20,22 @@ impl Debounce {
     }
 
     pub fn run(self, action: impl FnOnce() + 'static) {
+        self.run_after(self.delay, action);
+    }
+
+    /// The same with a pause of its own.
+    pub fn run_after(self, delay: Duration, action: impl FnOnce() + 'static) {
         self.cancel();
         let waiting = self.waiting;
         let act = move || {
             waiting.try_set_value(None);
             action();
         };
-        self.waiting.try_set_value(set_timeout_with_handle(act, self.delay).ok());
+        self.waiting.try_set_value(set_timeout_with_handle(act, delay).ok());
+    }
+
+    pub fn is_waiting(self) -> bool {
+        self.waiting.try_with_value(Option::is_some).unwrap_or(false)
     }
 
     pub fn cancel(self) {

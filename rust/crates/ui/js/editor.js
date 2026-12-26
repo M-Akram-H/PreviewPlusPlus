@@ -31,13 +31,15 @@ export function replaceRows(editor, start, count, rows, before, after) {
   const cursor = editor.children[before];
   const isSeen = cursor && topOf(cursor) < view.bottom && cursor.getBoundingClientRect().bottom > view.top;
   const kept = isSeen ? null : firstSeen(editor, view.top, (index) => index < start || index >= start + count);
+  const isAbove = Boolean(kept) && start < editor.children.length
+    && Boolean(kept.compareDocumentPosition(editor.children[start]) & Node.DOCUMENT_POSITION_FOLLOWING);
   const top = isSeen ? topOf(cursor) : kept && topOf(kept);
   const draft = document.createElement("template");
   draft.innerHTML = rows.join("");
   for (let left = count; left > 0; left--) editor.children[start]?.remove();
   editor.insertBefore(draft.content, editor.children[start] ?? null);
-  // Nothing above the line with the cursor has changed, so it cannot have moved. Asking would cost time with every key.
-  if (isSeen && before <= start && after === before) return;
+  // What is above all that has changed cannot have moved. Asking would cost time with every key.
+  if (isSeen ? before <= start && after === before : isAbove) return;
   const now = isSeen ? editor.children[after] : kept;
   if (now && page.scrollTop > 0) page.scrollTop += topOf(now) - top;
 }

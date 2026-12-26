@@ -15,9 +15,14 @@ use model::{
     session::MarkdownMode,
 };
 use rtf::Runs;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::{
+    sync::{Arc, Mutex, PoisonError},
+    time::Duration,
+};
 use uuid::Uuid;
 
+/// In milliseconds, for short notes and for those that somebody reads.
+const RENDER_PAUSE: u64 = 120;
 const NOT_RICH: &str = "The file is damaged, or it is not rich text.";
 
 #[derive(Clone, Copy)]
@@ -103,7 +108,7 @@ impl NoteDocument {
             status: RwSignal::new(Status::Loading),
             rendered: RwSignal::new(RenderedNote::default()),
             save_pause: Debounce::new(500),
-            render_pause: Debounce::new(120),
+            render_pause: Debounce::new(RENDER_PAUSE),
             outbox: StoredValue::new(Arc::default()),
         };
         document.load();
@@ -319,23 +324,55 @@ impl NoteDocument {
             return;
         }
         Effect::new(move || {
-            let request = RenderRequest { path: self.path.get(), text: self.text.get() };
+            self.path.track();
+            let length = self.text.with(String::len);
             // Links may lead somewhere now, or no longer.
             self.app.tree.track();
             // So may line breaks and HTML mean something else.
             self.app.settings_saved.track();
-            self.render_pause.run(move || {
-                spawn_local(async move {
-                    let result = self.project.render(&request).await;
-                    if self.text.try_with_untracked(|text| *text == request.text) != Some(true) {
-                        return;
-                    }
-                    match result {
-                        Ok(rendered) => self.rendered.set(rendered),
-                        Err(error) => self.app.report(error),
-                    }
-                });
-            });
+            let is_awaited = untrack(|| self.mode()) == MarkdownMode::Read
+                || self.rendered.with_untracked(|note| note.html.is_empty());
+            self.render_pause.run_after(pause_for(length, is_awaited), move || self.render());
         });
+        Effect::new(move || {
+            if self.mode() == MarkdownMode::Read && self.render_pause.is_waiting() {
+                self.render_pause.run_after(Duration::ZERO, move || self.render());
+            }
+        });
+    }
+
+    fn render(self) {
+        let request = RenderRequest { path: self.path.get_untracked(), text: self.text.get_untracked() };
+        spawn_local(async move {
+            let result = self.project.render(&request).await;
+            if self.text.try_with_untracked(|text| *text == request.text) != Some(true) {
+                return;
+            }
+            match result {
+                Ok(rendered) => self.rendered.set(rendered),
+                Err(error) => self.app.report(error),
+            }
+        });
+    }
+}
+
+/// How long to wait for the next key before the page of a note is made. Nobody sees that page while they write, only
+/// the list of headings needs it. Making a whole book of it with every key would take the time from the keys.
+fn pause_for(length: usize, is_awaited: bool) -> Duration {
+    let written = (length as u64 / 200).clamp(RENDER_PAUSE, 1_000);
+    Duration::from_millis(if is_awaited { RENDER_PAUSE } else { written })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_long_notes_wait_for_a_pause_in_writing() {
+        let milliseconds = |length, is_awaited| pause_for(length, is_awaited).as_millis();
+        assert_eq!(milliseconds(5_000, false), 120);
+        assert_eq!(milliseconds(190_000, false), 950);
+        assert_eq!(milliseconds(90_000_000, false), 1_000);
+        assert_eq!(milliseconds(190_000, true), 120, "who reads doesn't wait");
     }
 }

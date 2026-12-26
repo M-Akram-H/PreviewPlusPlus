@@ -130,10 +130,26 @@ debug = false
 [profile.wasm-dev.package."*"]
 opt-level = 1
 
-# WebAssembly is downloaded by the browser, so size matters more than speed.
+# The smaller the WebAssembly, the sooner a window is there. Most of it only puts elements on the page.
 [profile.wasm-release]
 inherits = "release"
 opt-level = "s"
 lto = "fat"
 codegen-units = 1
 panic = "abort"
+
+# These go through the whole text with every key, so for them speed matters more.
+[profile.wasm-release.package.live]
+opt-level = 3
+
+[profile.wasm-release.package.highlight]
+opt-level = 3
+
+[profile.wasm-release.package.latex]
+opt-level = 3
+
+[profile.wasm-release.package.mermaid]
+opt-level = 3
+
+[profile.wasm-release.package.pulldown-cmark]
+opt-level = 3
