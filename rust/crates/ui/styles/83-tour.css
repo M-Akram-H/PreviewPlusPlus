@@ -151,8 +151,6 @@
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .tour {
-    background: var(--island);
-  }
+:root[data-solid] .tour {
+  background: var(--island);
 }

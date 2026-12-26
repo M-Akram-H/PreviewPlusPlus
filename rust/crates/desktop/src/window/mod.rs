@@ -11,7 +11,7 @@ mod view;
 use crate::{backend::Backend, files, floating::Floating, host::Desktop, restart};
 use floating::FloatingWindows;
 use frame::{Shown, Wish as FrameWish};
-use graphics::Graphics;
+pub use graphics::Graphics;
 use memory::Memory;
 use model::{
     app::APP_ID,
@@ -91,8 +91,10 @@ pub fn run(
     appimage: Option<PathBuf>,
 ) -> anyhow::Result<()> {
     let events = event_loop();
+    let graphics = Graphics::new(&data);
     let host = Arc::new(Desktop {
         windows: events.create_proxy(),
+        graphics: graphics.clone(),
         #[cfg(target_os = "linux")]
         menu: appimage.clone().and_then(crate::appimage::Menu::of),
     });
@@ -106,8 +108,11 @@ pub fn run(
             app.say_updated(from);
         }
     })?;
+    if !backend.app.wants_graphics_card() {
+        graphics.do_without();
+    }
     let mut shell = Shell {
-        graphics: Graphics::new(data.clone(), backend.app.wants_graphics_card()),
+        graphics,
         memory: Memory::load(&data),
         context: WebContext::new(Some(data.join("browser"))),
         proxy: events.create_proxy(),

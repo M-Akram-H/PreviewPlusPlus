@@ -143,7 +143,7 @@ things are ours:
 
 ## Smooth on slow computers
 
-What the web view of Linux finds hard is not what Chromium finds hard, so measure in both. Four things are the
+What the web view of Linux finds hard is not what Chromium finds hard, so measure in both. These things are the
 way they are because of that:
 
 - **Zooming** moves the content on a stage (`ui/src/widgets/stage.rs`). A new size and a new scroll position at
@@ -156,6 +156,10 @@ way they are because of that:
   lines that each keep something in place took a fifth of a second for every step of scrolling.
 - **Formulas** far from the view keep their size, but not their parts (`ui/js/typeset.js`). In between, only the
   inside of a drawing may be filled. Whatever could move the text waits until scrolling rests.
+- **Every key** goes through the whole note. The crates that do so are compiled for speed, the rest of the interface
+  for size (`Cargo.toml`). The page of a long note is made again in a pause, not with every key.
+- **Glass** is blurred again for every step of scrolling. If the processor has to draw the windows, the page has
+  `data-solid`, and everything is solid (`desktop/src/window/graphics.rs`, `ui/styles/90-preferences.css`).
 
 `content-visibility` and `contain` on every line look like the simpler way. WebKitGTK does not get done with them.
 

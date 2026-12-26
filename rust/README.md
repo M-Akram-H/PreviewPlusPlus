@@ -209,7 +209,8 @@ ppp serve --help           run the browser version without Docker
 ## The graphics card
 
 It draws the pages, their scrolling and effects, and the dots and lines of the graph. Nothing has to be set
-up for that, and nothing is missing without one: the processor draws the same, only slower.
+up for that, and nothing is missing without one: the processor draws the windows. The bars on top of a document
+are solid then instead of glass, so that scrolling stays smooth.
 
 If its driver crashes, the window comes back without it, and the app does without until its next version. If
 the window flickers or stays empty, switch it off in Settings, Panels & Views, “Use the Graphics Card”, and

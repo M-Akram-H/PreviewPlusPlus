@@ -24,7 +24,7 @@ mod workspaces;
 pub use tabs::TabMenu;
 
 use crate::{
-    browser::{hide_useless_menus, use_size},
+    browser::{hide_useless_menus, prefers_solid, use_size},
     hover::HoverCards,
     overlays::{Overlays, TabSwitcher},
     state::{App, Screen, use_app},
@@ -51,8 +51,11 @@ pub fn Root() -> impl IntoView {
     // Whoever uses the app in a browser expects the menu of that.
     hide_useless_menus(move || untrack(|| app.is_desktop()));
     let color = move || app.current_workspace().map_or(WorkspaceColor::Amber, |place| place.color).css();
+    let prefers_solid = prefers_solid();
     Effect::new(move || {
         if let Some(root) = document().document_element() {
+            let is_solid = prefers_solid.get() || app.capabilities.with(|capabilities| capabilities.draws_slowly);
+            let _ = root.toggle_attribute_with_force("data-solid", is_solid);
             let _ = root.set_attribute("data-theme", if app.is_dark.get() { "dark" } else { "light" });
             let _ = root.set_attribute("style", &format!("--workspace: {}", color()));
             let _ = root.toggle_attribute_with_force("data-rounded", app.has_round_corners());

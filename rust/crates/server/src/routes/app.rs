@@ -29,6 +29,7 @@ pub async fn capabilities(State(app): Shared) -> Result<Json<Capabilities>> {
             terminal: app.config.host.is_available(),
             ocr: ocr::is_available(),
             in_menu: app.config.host.is_in_menu(),
+            draws_slowly: app.config.host.draws_slowly(),
             password: matches!(app.config.access, Access::Password(_)),
             last_workspace: app.store.last_used_workspace()?,
         }))

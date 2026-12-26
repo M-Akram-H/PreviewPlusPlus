@@ -2,7 +2,10 @@
 
 #[cfg(target_os = "linux")]
 use crate::appimage::Menu;
-use crate::{files, window::Request};
+use crate::{
+    files,
+    window::{Graphics, Request},
+};
 use model::{document::DocumentKind, file::OtherApp, floating::FloatingSize, window::Start};
 use rfd::FileDialog;
 use server::Host;
@@ -20,6 +23,7 @@ const PATIENCE: Duration = Duration::from_secs(5);
 
 pub struct Desktop {
     pub windows: EventLoopProxy<Request>,
+    pub graphics: Graphics,
     /// Only for an AppImage.
     #[cfg(target_os = "linux")]
     pub menu: Option<Menu>,
@@ -119,6 +123,10 @@ impl Host for Desktop {
             return if is_wanted { menu.add() } else { menu.remove() };
         }
         Ok(())
+    }
+
+    fn draws_slowly(&self) -> bool {
+        self.graphics.is_slow()
     }
 }
 

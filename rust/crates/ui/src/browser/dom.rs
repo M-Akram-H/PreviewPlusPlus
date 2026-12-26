@@ -108,6 +108,11 @@ pub fn prefers_contrast() -> Signal<bool> {
     prefers("(prefers-contrast: more)")
 }
 
+/// Whether somebody can read better on solid ground than on glass.
+pub fn prefers_solid() -> Signal<bool> {
+    prefers("(prefers-reduced-transparency: reduce)")
+}
+
 /// Whether a media query holds.
 pub(super) fn prefers(what: &str) -> Signal<bool> {
     let query = window().match_media(what).ok().flatten();

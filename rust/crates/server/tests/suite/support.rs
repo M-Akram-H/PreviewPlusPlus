@@ -229,6 +229,9 @@ impl Host for Desktop {
         self.is_in_menu.store(is_wanted, Ordering::Relaxed);
         Ok(())
     }
+    fn draws_slowly(&self) -> bool {
+        true
+    }
 }
 
 /// A GitHub with version 99.0.0.

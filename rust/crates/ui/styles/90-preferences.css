@@ -55,19 +55,17 @@
   }
 }
 
-/* Solid instead of glass. */
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --pill: rgb(222 222 220);
-    --fill: rgb(222 222 220);
-  }
+/* Solid instead of glass: for who can read that better, and for computers without a graphics card. */
+:root[data-solid] {
+  --pill: rgb(222 222 220);
+  --fill: rgb(222 222 220);
+}
 
-  :root[data-theme="dark"] {
-    --pill: rgb(41 41 43);
-    --fill: rgb(41 41 43);
-  }
+:root[data-solid][data-theme="dark"] {
+  --pill: rgb(41 41 43);
+  --fill: rgb(41 41 43);
+}
 
-  * {
-    backdrop-filter: none !important;
-  }
+:root[data-solid] * {
+  backdrop-filter: none !important;
 }

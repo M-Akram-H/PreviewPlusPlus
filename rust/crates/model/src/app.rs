@@ -21,6 +21,9 @@ pub struct Capabilities {
     /// Whether the app is in the system's menu. `None` where an installer sees to that.
     #[serde(default)]
     pub in_menu: Option<bool>,
+    /// The processor draws the windows, not a graphics card (desktop only). Glass would take too long.
+    #[serde(default)]
+    pub draws_slowly: bool,
     /// The user signs in with a password, so "Sign out" makes sense.
     pub password: bool,
     /// Where the user was last, on this or any other device.

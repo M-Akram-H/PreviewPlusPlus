@@ -103,7 +103,7 @@ What only exists on a Mac, and what takes its place:
 | ⌘, ⌥, ⌃⌘X | Ctrl, Alt, Alt+Shift+X |
 | Shortcuts that browsers keep for themselves | a second one with Alt, shown in the browser version only |
 | Menu bar | the button at the top left, with the same menus |
-| Liquid Glass | the same colours with a blurred background |
+| Liquid Glass | the same colours with a blurred background, solid without a graphics card |
 | SF Symbols | icons that show the same, drawn anew, because Apple's are for Apple's systems only |
 | San Francisco, New York | Adwaita Sans, and the system's serif font |
 | The system's accent colour in links | a quiet blue |

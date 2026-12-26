@@ -40,6 +40,8 @@ pub trait Host: Send + Sync {
     /// Whether the app is in the system's menu. `None` if it was installed, because then it always is.
     fn is_in_menu(&self) -> Option<bool>;
     fn put_in_menu(&self, is_wanted: bool) -> io::Result<()>;
+    /// Whether the processor has to draw the windows.
+    fn draws_slowly(&self) -> bool;
 }
 
 /// A server without a desktop.
@@ -83,5 +85,8 @@ impl Host for NoHost {
     }
     fn put_in_menu(&self, _: bool) -> io::Result<()> {
         Ok(())
+    }
+    fn draws_slowly(&self) -> bool {
+        false
     }
 }

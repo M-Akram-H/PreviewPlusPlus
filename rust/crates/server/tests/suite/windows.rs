@@ -64,6 +64,12 @@ async fn an_app_that_needs_no_installation_can_get_into_the_menu() {
 }
 
 #[tokio::test]
+async fn the_page_knows_when_the_processor_draws() {
+    let app = TestApp::start().await;
+    assert!(app.get("/api/capabilities").await.json::<Capabilities>().draws_slowly);
+}
+
+#[tokio::test]
 async fn nobody_is_asked_who_does_not_want_it() {
     let app = TestApp::start().await;
     app.write("a.md", "");

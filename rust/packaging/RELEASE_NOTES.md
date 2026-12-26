@@ -35,6 +35,8 @@ All of them are for Intel and AMD computers (x86-64). `SHA256SUMS` contains thei
 
 - **Code:** on Linux, long programs scroll several times as fast, and typing in them no longer lags.
 - **Notes with many formulas** open sooner, and typing, scrolling and changing tabs in them takes less time.
+- **Long notes:** every key needs less work, and the rest of it waits until you pause.
+- **Computers without a graphics card:** the small bars on top of a document are solid instead of glass, so scrolling is faster.
 
 ## Known limits
 
